@@ -3,7 +3,7 @@
 // Replace every "YOUR_..." value (see README).
 //
 // • The Firebase browser config is NOT a secret. Security comes from
-//   Anonymous Auth + database.rules.json.
+//   Anonymous Auth + assets/firebase/database.rules.json.
 // • NEVER put the Cloudinary API key/secret here. They live ONLY in
 //   Google Apps Script → Project Settings → Script Properties.
 // • Any service left as "YOUR_..." is treated as "not configured" and

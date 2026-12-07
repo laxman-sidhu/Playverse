@@ -1,7 +1,7 @@
 // Never Have I Ever: a statement appears and everyone secretly taps "I have" or "Never".
 // All answers are revealed together. Optional bonus: guess how many of the group have done it.
 // Statements come from the "neverHaveIEver" sheet tab; the built-in deck below is used until it is set up.
-import { esc, pick, splitList } from '../js/utils.js';
+import { esc } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 import * as data from '../js/data.js';
 
@@ -97,20 +97,14 @@ export default {
     { key: 'intensity', label: 'Max intensity', type: 'select', default: 1, choices: [[1, '🌱 Mild'], [2, '🌶️ Spicy'], [3, '🔥 Wild']] },
     { key: 'scoring', label: 'Points', type: 'select', default: 'bold', choices: [['bold', '+1 for every "I have" (most adventurous wins)'], ['saint', '+1 for every "Never" (the saint wins)'], ['none', 'Just for fun (no points)']] },
     { key: 'predict', label: 'Also guess how many have done it (+2 exact, +1 one off)', type: 'toggle', default: true },
-    { key: 'timer', label: 'Time per statement', type: 'select', default: 0, choices: [[0, 'No timer'], [15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds']] },
-    { key: 'custom', label: 'Your own statements', type: 'textarea', default: '', placeholder: 'One per line, e.g. eaten pizza for breakfast', help: 'Mixed into the deck. Keep it kind.' }
+    { key: 'timer', label: 'Time per statement', type: 'select', default: 0, choices: [[0, 'No timer'], [15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds']] }
   ],
   timer: ctx => Number(ctx.options.timer) || 0,
 
   makeRound(ctx) {
-    const used = Array.isArray(ctx.hostData?.custom) ? ctx.hostData.custom : [];
-    const customs = splitList(ctx.options.custom).map(t => t.slice(0, 160)).filter(t => !used.includes(t));
     const row = ctx.draw('neverHaveIEver', { maxIntensity: Number(ctx.options.intensity) || 1 });
-    let text, cat = '', custom = false;
-    if (customs.length && (!row || ctx.round % 2 === 1)) { text = pick(customs); custom = true; }
-    else if (row) { text = row.prompt; cat = row.category || ''; }
-    else return null;
-    return { data: { text: statement(text), cat, custom }, hostOnly: { custom: custom ? [...used, text] : used } };
+    if (!row) return null;
+    return { data: { text: statement(row.prompt), cat: row.category || '' } };
   },
 
   ready(ctx) {
@@ -128,7 +122,7 @@ export default {
       <div class="nh-card">
         <p class="nh-lead">Never have I ever…</p>
         <h2 class="big-question">${esc(d.text)}</h2>
-        <div class="tags center">${d.cat ? `<span class="category-tag">${esc(d.cat)}</span>` : ''}${d.custom ? '<span class="category-tag">✍️ From the host</span>' : ''}</div>
+        <div class="tags center">${d.cat ? `<span class="category-tag">${esc(d.cat)}</span>` : ''}</div>
       </div>
       <div class="choice-grid">${btn('h', 'I have', '🙋', 'choice-b')}${btn('n', 'Never', '😇', 'choice-a')}</div>
       ${predict ? `<div class="nh-predict" data-nh-predict ${choice ? '' : 'hidden'}>
