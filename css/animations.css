@@ -1,0 +1,114 @@
+/* ─────────────────────────────────────────────────────────────
+   Playverse — motion. Everything here is switched off for people
+   who ask their device for reduced motion (see the bottom).
+   ───────────────────────────────────────────────────────────── */
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes pop {
+  0% { opacity: 0; transform: scale(.7); }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@keyframes grow { from { width: 0; } }
+@keyframes bounce-dot { 0%, 80%, 100% { transform: translateY(0); opacity: .4; } 40% { transform: translateY(-8px); opacity: 1; } }
+@keyframes float { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-14px) rotate(3deg); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 8px 20px rgba(124, 58, 237, .32), 0 0 0 0 rgba(124, 58, 237, .45); }
+  50% { box-shadow: 0 8px 20px rgba(124, 58, 237, .32), 0 0 0 14px rgba(124, 58, 237, 0); }
+}
+@keyframes blink-dot { 50% { opacity: .35; } }
+@keyframes slide-gradient { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
+@keyframes confetti-fall {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--drift, 0), 110vh) rotate(760deg); opacity: .9; }
+}
+@keyframes rise {
+  0% { transform: translateY(0) scale(.6); opacity: 0; }
+  15% { transform: translateY(-12vh) scale(1.15); opacity: 1; }
+  100% { transform: translateY(-70vh) scale(1); opacity: 0; }
+}
+@keyframes wiggle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+
+/* Loading */
+.spinner { animation: spin .9s linear infinite; }
+
+/* Screen and round transitions */
+#main > * { animation: fade-up .35s ease both; }
+.game-stage.enter { animation: fade-up .4s ease both; }
+.pop { animation: pop .55s cubic-bezier(.3, 1.4, .5, 1) both; }
+
+/* Staggered lists */
+.result-row,
+.lb-row,
+.answer-card,
+.clue-list li,
+.guess-list li,
+.vote-card,
+.choice-card { animation: fade-up .4s ease both; animation-delay: calc(var(--i, 0) * .07s); }
+.vote-card:nth-child(2), .choice-card:nth-child(2), .lb-row:nth-child(2), .guess-list li:nth-child(2) { --i: 1; }
+.vote-card:nth-child(3), .choice-card:nth-child(3), .lb-row:nth-child(3), .guess-list li:nth-child(3) { --i: 2; }
+.vote-card:nth-child(4), .lb-row:nth-child(4), .guess-list li:nth-child(4) { --i: 3; }
+.vote-card:nth-child(5), .lb-row:nth-child(5), .guess-list li:nth-child(5) { --i: 4; }
+.vote-card:nth-child(n+6), .lb-row:nth-child(n+6), .guess-list li:nth-child(n+6) { --i: 5; }
+
+/* Result bars grow in */
+.result-fill,
+.tot-bar span { animation: grow 1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.15s + var(--i, 0) * .12s); }
+
+/* Waiting dots */
+.dots i { animation: bounce-dot 1.2s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+
+/* Hero */
+.hero-bubbles span { animation: float 6s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -.75s); }
+.logo:hover .logo-mark { animation: wiggle .5s ease; }
+
+/* Attention */
+.timer.urgent { animation: pulse 1s ease-in-out infinite; }
+.conn-dot.off { animation: blink-dot 1s steps(2) infinite; }
+.spin-btn { animation: pulse-glow 1.8s ease-out infinite; }
+.chaos-banner { animation: slide-gradient 4s linear infinite; }
+.turn-banner.is-me { animation: pop .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.winner .avatar-xl, .winner-spot .avatar-xl { animation: pop .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+
+/* Confetti & floating reactions (spawned by js/ui.js) */
+.fx-layer { position: fixed; inset: 0; z-index: 900; pointer-events: none; overflow: hidden; }
+.confetti {
+  position: absolute; top: -16px; width: 9px; height: 15px; border-radius: 3px;
+  animation: confetti-fall 2.6s linear forwards;
+}
+.confetti:nth-child(3n) { width: 12px; height: 8px; border-radius: 50%; }
+.float-emoji {
+  position: absolute; bottom: -60px; display: grid; justify-items: center;
+  font-size: 2.6rem; line-height: 1;
+  animation: rise 2.6s ease-out forwards;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .2));
+}
+.float-emoji::after {
+  content: attr(data-label);
+  margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+  font: 800 .7rem/1.4 var(--font); color: var(--ink); background: var(--card);
+  box-shadow: var(--shadow); white-space: nowrap;
+}
+.float-emoji:not([data-label])::after { display: none; }
+
+/* Midnight Arcade neon touches */
+[data-theme="midnight"] .big-code,
+[data-theme="midnight"] .grad { filter: drop-shadow(0 0 12px rgba(168, 85, 247, .45)); }
+[data-theme="midnight"] .timer { box-shadow: 0 0 16px -2px var(--accent); }
+
+/* ── Reduced motion ─────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hero-bubbles span, .spin-btn, .chaos-banner, .timer.urgent, .conn-dot.off { animation: none !important; }
+  .fx-layer { display: none; }
+}
