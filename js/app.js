@@ -42,7 +42,10 @@ const IMAGES = {
   'guess-friend': photo('photo-1475483768296-6163e08872a1'),
   'roast-compliment': photo('photo-1504846158394-5251e668cc44'),
   'this-or-that': photo('photo-1429743305873-d4065c15f93e'),
-  'impostor': photo('photo-1598868116734-e99ebd8fc926')
+  'impostor': photo('photo-1598868116734-e99ebd8fc926'),
+  'name-place': photo('photo-1769162019571-8092c59573ca'),
+  'bingo': photo('photo-1747623481210-1a8e1a6719d7'),
+  'never-have-i-ever': photo('photo-1765991736112-947360518547')
 };
 
 const gameCard = g => `

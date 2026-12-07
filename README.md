@@ -48,7 +48,7 @@ Edit the Google Sheet. Changes appear on the site within a few minutes; players 
 - **Disable without deleting:** set Active to `FALSE`.
 - **New category:** type a new name in the Category column. It shows up in the lobby automatically.
 - **Keep the header row exactly as it is.** Column order can change, but names can't.
-- `Aliases` and `Accepted Answers` separate answers with `|`. `{player}` becomes a player's name. `Intensity` is 1 to 3. Higher `Weight` lands more often on the wheel.
+- `Aliases` and `Accepted Answers` separate answers with `|`. `{player}` becomes a player's name. `Intensity` is Mild, Spicy or Wild (1, 2 and 3 also work). Higher `Weight` lands more often on the wheel.
 - Movie tabs should share the same category names (Bollywood, Hollywood, South Indian, Animated).
 - The sheet is public, so only put game content in it.
 
@@ -95,7 +95,7 @@ The site is now called **Playverse**. Three games were added:
 |---|---|---|
 | Name, Place, Animal, Thing | `games/name-place.js` | none needed |
 | Bingo (Housie / Tambola) | `games/bingo.js` | none needed |
-| Never Have I Ever | `games/never-have-i-ever.js` | optional sheet tab `neverHaveIEver` (see `sheets/README.md`) |
+| Never Have I Ever | `games/never-have-i-ever.js` | sheet tab `neverHaveIEver` |
 
 **Name, Place, Animal, Thing scoring.** Everyone fills the columns in secret. Then players check each other in a circle (A checks B, B checks C … the last player checks A). Blanks, single letters, wrong-letter answers and keyboard mash are rejected automatically. Per column: correct and unique 10, correct but the same as someone else 5, otherwise 0.
 
@@ -112,3 +112,19 @@ The site is now called **Playverse**. Three games were added:
 3. Optional: set up the Never Have I Ever tab.
 
 No database rule changes are needed.
+
+## Update 8: favicon, link preview, wider carousel
+
+- New favicon `img/favicon.svg` and iPhone icon `img/apple-touch-icon.png`. The browser tab now just says "Playverse".
+- Link preview image `img/og-image.jpg` (1200 × 630) with Open Graph and Twitter tags in `index.html`. Chat apps need the full site address in those tags, so if your address changes, run the update builder again with the new one.
+- Photo thumbnails for Name, Place, Animal, Thing, Bingo and Never Have I Ever (`IMAGES` in `js/app.js`).
+- The home page carousel spans the whole screen width and sits a little lower. The dark theme no longer shows grid lines on the home page.
+- Sheet intensity can be written as words: Mild, Spicy or Wild (1, 2 and 3 still work). Unknown words count as Wild, so they only appear when the host allows Wild.
+
+### Never Have I Ever tab
+
+| ID | Prompt | Category | Intensity | Active |
+|---|---|---|---|---|
+| NHI001 | eaten food that fell on the floor | Food | Mild | TRUE |
+
+Write the part after "Never have I ever". Publish the tab as CSV and put the link in `js/config.js` → `sheets.neverHaveIEver`.

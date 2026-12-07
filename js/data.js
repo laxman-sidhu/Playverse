@@ -87,12 +87,25 @@ async function loadSheetRaw(key, { refresh = false } = {}) {
 export const categoriesOf = rows =>
   [...new Set(rows.map(r => r.category).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
+// Intensity can be written as a word (Mild, Spicy, Wild) or a number (1, 2, 3).
+// Anything unrecognised counts as Wild, so it only appears when the host allows Wild.
+export function intensityLevel(value) {
+  const s = String(value ?? '').trim().toLowerCase();
+  if (!s) return 1;
+  const n = parseInt(s, 10);
+  if (n >= 1) return Math.min(3, n);
+  if (/wild|extreme|crazy|savage/.test(s)) return 3;
+  if (/spic|hot|medium/.test(s)) return 2;
+  if (/mild|easy|soft|light|clean/.test(s)) return 1;
+  return 3;
+}
+
 export function filterRows(rows, { categories = [], difficulty, maxIntensity } = {}) {
   const cats = categories.map(c => c.toLowerCase());
   return rows.filter(r =>
     (!cats.length || cats.includes((r.category || '').toLowerCase())) &&
     (!difficulty || difficulty === 'any' || !r.difficulty || r.difficulty.toLowerCase() === String(difficulty).toLowerCase()) &&
-    (!maxIntensity || !r.intensity || (+r.intensity || 1) <= maxIntensity)
+    (!maxIntensity || !r.intensity || intensityLevel(r.intensity) <= maxIntensity)
   );
 }
 
