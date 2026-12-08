@@ -1,5 +1,5 @@
 // Never Have I Ever: a statement appears and everyone secretly taps "I have" or "Never".
-// All answers are revealed together. Optional bonus: guess how many of the group have done it.
+// All answers are revealed together.
 // Statements come from the "neverHaveIEver" sheet tab; the built-in deck below is used until it is set up.
 import { esc } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
@@ -58,17 +58,10 @@ const BUILTIN = [
 ];
 data.registerFallback?.('neverHaveIEver', BUILTIN);
 
-const drafts = new Map();   // this tab's pick while choosing a guess, per round
-const roundKey = ctx => `${ctx.game.startedAt}:${ctx.round}`;
 const statement = s => String(s || '').trim()
   .replace(/^never\s+have\s+i\s+ever[\s,:.…-]*/i, '')
   .replace(/[.!?…]+$/, '')
   .trim();
-// Votes: "h" / "n", or "h:3" / "n:0" when guessing is on.
-const parse = v => {
-  const m = /^([hn])(?::(\d+))?$/.exec(String(v || ''));
-  return m ? { c: m[1], g: m[2] === undefined ? null : Number(m[2]) } : null;
-};
 
 export default {
   id: 'never-have-i-ever',
@@ -85,7 +78,7 @@ export default {
   rules: [
     'A "Never have I ever…" statement appears.',
     'Tap 🙋 I have if you have done it, or 😇 Never if you haven\'t. Nobody sees your answer until everyone is in.',
-    'With guessing on, also guess how many players (you included) have done it: exactly right +2, one off +1.',
+    'You can change your answer until everyone is done.',
     'Depending on the settings, earn +1 for every "I have", +1 for every "Never", or play just for fun.',
     'Be honest and kind. Nobody has to explain anything they don\'t want to.'
   ],
@@ -96,7 +89,6 @@ export default {
   options: [
     { key: 'intensity', label: 'Max intensity', type: 'select', default: 1, choices: [[1, '🌱 Mild'], [2, '🌶️ Spicy'], [3, '🔥 Wild']] },
     { key: 'scoring', label: 'Points', type: 'select', default: 'bold', choices: [['bold', '+1 for every "I have" (most adventurous wins)'], ['saint', '+1 for every "Never" (the saint wins)'], ['none', 'Just for fun (no points)']] },
-    { key: 'predict', label: 'Also guess how many have done it (+2 exact, +1 one off)', type: 'toggle', default: true },
     { key: 'timer', label: 'Time per statement', type: 'select', default: 0, choices: [[0, 'No timer'], [15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds']] }
   ],
   timer: ctx => Number(ctx.options.timer) || 0,
@@ -107,70 +99,35 @@ export default {
     return { data: { text: statement(row.prompt), cat: row.category || '' } };
   },
 
-  ready(ctx) {
-    const want = ctx.options.predict ? /^[hn]:\d+$/ : /^[hn]/;
-    return ctx.players.length > 0 && ctx.players.every(p => want.test(String(ctx.votes[p.id] || '')));
-  },
-
   renderPlay(ctx) {
-    const d = ctx.data, predict = !!ctx.options.predict, n = ctx.players.length;
-    const v = parse(ctx.myVote);
-    const choice = drafts.get(roundKey(ctx)) || v?.c || null;
-    const btn = (c, label, emoji, cls) =>
-      `<button type="button" class="choice-card ${cls} ${choice === c ? 'selected' : ''}" data-nh="${c}"><span class="choice-emoji">${emoji}</span><span>${label}</span></button>`;
+    const d = ctx.data;
+    const mine = String(ctx.myVote || '')[0] || null;
     return `
       <div class="nh-card">
         <p class="nh-lead">Never have I ever…</p>
         <h2 class="big-question">${esc(d.text)}</h2>
-        <div class="tags center">${d.cat ? `<span class="category-tag">${esc(d.cat)}</span>` : ''}</div>
+        ${d.cat ? `<div class="tags center"><span class="category-tag">${esc(d.cat)}</span></div>` : ''}
       </div>
-      <div class="choice-grid">${btn('h', 'I have', '🙋', 'choice-b')}${btn('n', 'Never', '😇', 'choice-a')}</div>
-      ${predict ? `<div class="nh-predict" data-nh-predict ${choice ? '' : 'hidden'}>
-        <p class="center"><strong>How many of the ${n} players have done it?</strong> <span class="tiny muted">(count yourself too)</span></p>
-        <div class="nh-guess">${Array.from({ length: n + 1 }, (_, k) => `<button type="button" class="${v?.g === k ? 'selected' : ''}" data-nh-guess="${k}">${k}</button>`).join('')}</div>
-      </div>` : ''}
-      <p class="tiny muted center">${ctx.myVote ? 'Locked in. You can change it until everyone is done.' : predict ? 'Pick your answer, then make your guess.' : 'Be honest… 👀'}</p>`;
-  },
-
-  bindPlay(ctx, el) {
-    const key = roundKey(ctx), predict = !!ctx.options.predict;
-    el.querySelectorAll('[data-nh]').forEach(b => b.addEventListener('click', () => {
-      const c = b.dataset.nh;
-      if (!predict) { ctx.vote(c); return; }
-      drafts.set(key, c);
-      const g = parse(ctx.myVote)?.g;
-      if (g != null) { ctx.vote(`${c}:${g}`); return; }
-      el.querySelectorAll('[data-nh]').forEach(x => x.classList.toggle('selected', x === b));
-      const box = el.querySelector('[data-nh-predict]');
-      if (box) box.hidden = false;
-    }));
-    el.querySelectorAll('[data-nh-guess]').forEach(b => b.addEventListener('click', () => {
-      const c = drafts.get(key) || parse(ctx.myVote)?.c;
-      if (c) ctx.vote(`${c}:${b.dataset.nhGuess}`);
-    }));
+      ${ctx.kit.choices([
+        { value: 'h', label: 'I have', emoji: '🙋', cls: 'choice-b' },
+        { value: 'n', label: 'Never', emoji: '😇', cls: 'choice-a' }
+      ], mine)}
+      <p class="tiny muted center">${ctx.myVote ? 'Locked in. You can change it until everyone is done.' : 'Be honest… 👀'}</p>`;
   },
 
   reveal(ctx) {
-    const have = [], never = [], guesses = {};
+    const have = [], never = [];
     for (const [id, raw] of Object.entries(ctx.votes || {})) {
-      const v = parse(raw);
-      if (!v || !ctx.player(id)) continue;
-      (v.c === 'h' ? have : never).push(id);
-      if (v.g != null) guesses[id] = v.g;
+      const c = String(raw || '')[0];
+      if (!ctx.player(id) || (c !== 'h' && c !== 'n')) continue;
+      (c === 'h' ? have : never).push(id);
     }
     const scores = {};
     if (ctx.options.scoring === 'bold') have.forEach(id => { scores[id] = 1; });
     if (ctx.options.scoring === 'saint') never.forEach(id => { scores[id] = 1; });
-    const exact = [], close = [];
-    if (ctx.options.predict) {
-      for (const [id, g] of Object.entries(guesses)) {
-        if (g === have.length) { exact.push(id); scores[id] = (scores[id] || 0) + 2; }
-        else if (Math.abs(g - have.length) === 1) { close.push(id); scores[id] = (scores[id] || 0) + 1; }
-      }
-    }
     const t = ctx.data.text || '';
     return {
-      result: { text: t, have, never, guesses, exact, close },
+      result: { text: t, have, never },
       scores,
       history: { emoji: '🙊', text: `${t.length > 40 ? t.slice(0, 39) + '…' : t}: ${have.length}/${have.length + never.length} have` }
     };
@@ -190,13 +147,10 @@ export default {
       : !never.length ? 'Everyone has! No secrets here 😂'
       : have.length === 1 ? `Only ${ctx.name(have[0])} has… tell us everything! 👀`
       : `${ctx.kit.pct(have.length, total)}% of the room has done it.`;
-    const anyGuess = Object.keys(r.guesses || {}).length > 0;
-    const guessLine = !anyGuess ? '' : `<p class="nh-results">🎯 ${(r.exact || []).length ? `Spot on: ${esc(ctx.kit.names(ctx, r.exact))} (+2)` : 'Nobody guessed exactly'}${(r.close || []).length ? ` · So close: ${esc(ctx.kit.names(ctx, r.close))} (+1)` : ''}</p>`;
     return `
       <div class="nh-card small"><p class="nh-lead">Never have I ever…</p><h2 class="big-question">${esc(r.text || ctx.data.text)}</h2></div>
       ${total ? `<p class="nh-count pop">${have.length} of ${total} ${have.length === 1 ? 'has' : 'have'}!</p>` : ''}
       <div class="tot-split">${side('I have', have, 'choice-b', '🙋')}${side('Never', never, 'choice-a', '😇')}</div>
-      <p class="commentary">${esc(line)}</p>
-      ${guessLine}`;
+      <p class="commentary">${esc(line)}</p>`;
   }
 };

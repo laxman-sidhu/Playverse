@@ -47,11 +47,12 @@ import funnyAnswer from '../games/funny-answer.js';
 import nameplace from '../games/name-place.js';
 import bingo from '../games/bingo.js';
 import neverHaveIEver from '../games/never-have-i-ever.js';
+import rajaRani from '../games/raja-rani.js';
 import { mountChat } from './chat.js';
 
 const L = CONFIG.limits;
 
-export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver];
+export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani];
 export const getGame = id => GAMES.find(g => g.id === id) || GAMES[0];
 
 export const GAME_CATEGORIES = [

@@ -45,7 +45,8 @@ const IMAGES = {
   'impostor': photo('photo-1598868116734-e99ebd8fc926'),
   'name-place': photo('photo-1769162019571-8092c59573ca'),
   'bingo': photo('photo-1747623481210-1a8e1a6719d7'),
-  'never-have-i-ever': photo('photo-1765991736112-947360518547')
+  'never-have-i-ever': photo('photo-1765991736112-947360518547'),
+  'raja-rani': photo('photo-1457694716743-eb419114c894')
 };
 
 const gameCard = g => `
@@ -75,7 +76,7 @@ const stepsHTML = () => `<div class="steps">${STEPS.map(([e, t, d], i) =>
 // A little "live room" scene: a phone with a room in progress, orbiting game emojis
 // and pop-up moments. Purely decorative.
 const heroArt = () => {
-  const orbit = ['🎡', '🗳️', '🎬', '😈', '🕵️', '🔥', '🤣', '🍿', '🔤', '🎱', '🙊'];
+  const orbit = ['🎡', '🗳️', '🎬', '😈', '🕵️', '🔥', '🤣', '🍿', '🔤', '🎱', '🙊', '👑'];
   return `
   <div class="hero-stage">
     <div class="orbit">${orbit.map((e, i) => `<span style="--i:${i};--n:${orbit.length}"><b>${e}</b></span>`).join('')}</div>

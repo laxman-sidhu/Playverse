@@ -47,9 +47,10 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | 🔥 Roast or Compliment | Party | 3+ | One player sits in the hot seat while everyone else writes a playful roast or a compliment. | `roastCompliment` |
 | ⚖️ This or That | Voting | 2+ | Two options, everyone picks one, and the group split is revealed. | `thisOrThat` |
 | 🤫 Impostor: Word Edition | Deduction | 3+ | Everyone knows the secret word except the impostor. Give clues, then vote them out. | `impostorWords` |
-| 🔤 Name, Place, Animal, Thing | Trivia | 2+ | A random letter appears; fill every column in secret, then check each other's answers. | none needed |
-| 🎱 Bingo (Housie / Tambola) | Party | 2+ | Everyone gets a card and players take turns rolling numbers from 1 to 100. | none needed |
+| 🔤 Name, Place, Animal, Thing | Trivia | 2+ | A random letter appears; fill every column in secret, then a friend checks your answers. | none needed |
+| 🎱 Bingo (Housie / Tambola) | Party | 2+ | Everyone gets a card; take turns rolling numbers from 1 to 100 and mark them on your own card. | none needed |
 | 🙊 Never Have I Ever | Party | 2+ | Everyone secretly taps "I have" or "Never" and the answers are revealed together. | `neverHaveIEver` |
+| 👑 Raja Rani Chor Police | Deduction | 4+ | Everyone gets a secret role; the Police must find the Chor. | none needed |
 
 ### Scoring
 
@@ -64,15 +65,28 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | Roast or Compliment | The host can award ⭐ Best (+2). The hot-seat player can favourite an answer or skip their turn. |
 | This or That | +1 for siding with the majority, or with the minority, or no points; the host chooses. |
 | Impostor | If the impostor is caught, every crew member who voted for them gets +1. If they escape (a tie counts as escaping), each impostor gets +3. |
-| Name, Place, Animal, Thing | Per column: correct and unique 10 · correct but the same as someone else's 5 · blank, single letter, wrong letter, made-up or rejected 0. |
-| Bingo | First Line +10 · Four Corners +10 · BINGO +25. Ties share the prize. |
-| Never Have I Ever | +1 for every "I have", or +1 for every "Never", or just for fun; the host chooses. With guessing on: exact guess +2, one off +1. |
+| Name, Place, Animal, Thing | Per column: accepted and unique 10 · accepted but the same as someone else's 5 · rejected or blank 0. The checker decides what's accepted. |
+| Bingo | First Line +10 · Four Corners +10 · BINGO +25, for whoever marks the pattern first. Ties share the prize. |
+| Never Have I Ever | +1 for every "I have", or +1 for every "Never", or just for fun; the host chooses. |
+| Raja Rani Chor Police | Raja 1000 · Rani 700 · extra roles their own points. Chor caught: Police 400, Chor 0. Wrong arrest: Chor 400, Police 0. |
 
 ### Game details
 
-- **Name, Place, Animal, Thing.** The host picks the columns (Name · Place · Animal · Thing, optionally Food, Movie, Brand and Job), easy or all letters, the writing time and the checking time. When the first player finishes, the others can get a short "hurry up" countdown. Answers are checked automatically first (they must start with the letter and be a real-looking word of at least two letters). Then players check each other in a circle: A checks B, B checks C, and the last player checks A. Answers that differ only in capitals, accents, spaces, "the" or a plural "s" count as the same.
-- **Bingo.** The host picks a 3 × 3, 4 × 4 or 5 × 5 card, how to win (as many full lines as the card is wide, lighting up B-I-N-G-O; a full house; or the first full line), whether to roll only numbers that are on someone's card (faster), a free centre square, and an auto-roll time for players who wait too long. Called numbers are marked on every card automatically. One round is one full game.
-- **Never Have I Ever.** The host picks the maximum intensity (Mild, Spicy or Wild), the points style, whether players also guess how many have done it, and an optional timer.
+- **Name, Place, Animal, Thing.**
+  - **Lobby options:** the host picks the columns (Name · Place · Animal · Thing, optionally Food, Movie, Brand and Job), easy or all letters, the writing time and the checking time.
+  - **Writing:** Enter jumps to the next empty box. When every box is filled, Enter hands in the sheet; otherwise tap Done. When the first player finishes, the others can get a short "hurry up" countdown.
+  - **Checking:** nothing is judged automatically. Players check each other in a circle (A checks B, B checks C, and the last player checks A) and tick ✓ or ✗ for every answer.
+  - **Points:** blank answers score 0, and answers nobody checked count as accepted. Answers that differ only in capitals, accents, spaces, "the" or a plural "s" count as the same.
+- **Bingo.**
+  - **Lobby options:** the host picks a 3 × 3, 4 × 4 or 5 × 5 card and how to win: as many full lines as the card is wide (lighting up B-I-N-G-O), a full house, or the first full line. Other options: roll only numbers on someone's card (faster), a free centre square, and an auto-roll time for players who wait too long.
+  - **Marking:** when a called number is on your card, tap the box to mark it. Every called number is listed below the card, so a missed number can still be marked later. Numbers that haven't been called can't be marked; the box shakes instead.
+  - **Prizes:** they go to whoever marks the pattern first.
+  - **End of the game:** when every number has been called, there are 20 seconds to mark anything missed.
+- **Never Have I Ever.** The host picks the maximum intensity (Mild, Spicy or Wild), the points style and an optional timer.
+- **Raja Rani Chor Police.**
+  - **Roles:** dealt in secret every round. Raja 1000, Rani 700, Police 400, Chor 0.
+  - **The arrest:** the Police is revealed to everyone, picks a suspect and confirms the arrest.
+  - **Bigger groups:** with more than 4 players, the host's extra roles are dealt in order. Write them one per line in the lobby with their points, for example `Mantri 800`, `Sipahi 500`, `Hathi 200`. Anyone left over becomes Praja (100).
 - **Impostor.** The impostor either knows only the category, or secretly gets a similar decoy word and may not realise they're the impostor. Five or more players can have two impostors.
 - **Truth or Dare.** The others vote between three prompts from the deck or "write our own". If "write our own" wins, the player answers every custom prompt.
 
@@ -104,7 +118,7 @@ Good to know:
 - **No server of our own.** GitHub Pages serves the static files. All live room state lives in Firebase Realtime Database under `rooms/ROOMCODE/`.
 - **Anonymous players.** Each browser signs in anonymously to Firebase and gets a temporary player ID. There's no email, password or phone number. Clearing browser data gives a new ID.
 - **The host's browser runs the game.** `js/games.js` contains a shared game engine. Only the host's browser moves the game forward through its phases: `starting → (setup) → play → reveal → final`. Every player's screen simply shows what's in the database, so all screens stay in sync.
-- **Hidden information stays hidden.** Private roles and secret words are stored at `secret/PLAYERID` (only that player can read them). Hidden answers are stored in `hostOnly` (only the host's browser can read them). Private answers are stored in `guesses` until the reveal. The database rules enforce this.
+- **Hidden information stays hidden.** Private roles, secret words and role cards are stored at `secret/PLAYERID` (only that player can read them). Hidden answers are stored in `hostOnly` (only the host's browser can read them). Private answers are stored in `guesses` until the reveal. The database rules enforce this.
 - **Game content comes from Google Sheets.** Each game reads its tab as CSV when it starts. The content is cached for the browser session, so a short outage doesn't stop a game. Never Have I Ever also has a built-in deck it uses until its tab is set up.
 - **Games are plug-ins.** Each game is one file in `games/` that describes its rules, options and how to make, show and score a round. The engine handles everything else: timers, votes, scores, reactions, chat, history, stats and rematches.
 - **Light on connections.** The Firebase SDK only loads when someone creates or joins a room, and the connection closes when they leave. This keeps usage inside the free tier.
@@ -133,7 +147,7 @@ Playverse/
 │   ├── navigation.js           Page router (works on GitHub Pages)
 │   ├── qr.js                   Built-in QR code generator for invite links
 │   └── utils.js                Small shared helpers
-├── games/                      One file per game (12 games)
+├── games/                      One file per game (13 games)
 └── assets/                     Everything that isn't loaded as code
 ```
 
@@ -225,6 +239,8 @@ If you raise `maxPlayers` (12) or `maxRounds` (30), change the matching numbers 
 | `roastCompliment` | Roast or Compliment | ID, Type (`Roast` or `Compliment`), Prompt, Category, Active (use `{player}`) |
 | `neverHaveIEver` | Never Have I Ever | ID, Prompt, Category, Intensity, Active (write only the part after "Never have I ever") |
 
+Name, Place, Animal, Thing, Bingo and Raja Rani Chor Police need no sheet.
+
 The three movie tabs should use the same category names (for example Bollywood, Hollywood, South Indian, Animated), so the lobby shows one set of categories.
 
 Example rows:
@@ -297,6 +313,7 @@ In the Apps Script editor, run `showLog` to see recent clean-ups and the retry q
 | A game says its content couldn't load | Open that tab's CSV link in a browser; it should show plain CSV text. Check the link in `js/config.js`. |
 | New sheet rows don't appear | Wait a few minutes, then open the site in a new tab. Content is cached per tab. |
 | A category is missing in the lobby | Check the Category column of that tab and that the rows are Active. |
+| Raja Rani Chor Police won't start | It needs at least 4 players. |
 | Photo upload fails | Check the Cloudinary upload preset: Unsigned, no folder prefix, no filename options. |
 | Photos aren't deleted | The `ROOT_FOLDER` Script Property must match `cloudinary.rootFolder`. Run `showLog` in Apps Script. |
 | No QR code in the lobby | The invite link is too long for the built-in generator. Share the link instead. |

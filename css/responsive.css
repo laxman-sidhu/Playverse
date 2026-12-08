@@ -257,3 +257,21 @@
     radial-gradient(800px 520px at 0% 100%, rgba(34, 211, 238, .14), transparent 60%);
   background-size: auto;
 }
+
+/* ── Update 10: home carousel cards keep their shape at any zoom ── */
+@media (min-width: 900px) {
+  .carousel .game-card { width: clamp(300px, 21vw, 560px); aspect-ratio: 2 / 3; }
+  .carousel .game-body { padding: clamp(20px, 1.5vw, 32px); gap: clamp(10px, .8vw, 16px); }
+  .carousel .game-body h3 { font-size: clamp(1.18rem, 1.25vw, 1.7rem); }
+  .carousel .game-body p { font-size: clamp(.95rem, .95vw, 1.3rem); }
+  .carousel .game-meta { font-size: clamp(.86rem, .8vw, 1.1rem); }
+  .carousel .game-card .btn { font-size: clamp(1rem, .9vw, 1.25rem); padding: clamp(11px, .8vw, 16px) 20px; }
+}
+
+/* ── Update 10: no grid lines behind any page in the dark theme ── */
+[data-theme="midnight"] body {
+  background-image:
+    radial-gradient(900px 520px at 100% 0%, rgba(168, 85, 247, .22), transparent 60%),
+    radial-gradient(800px 520px at 0% 100%, rgba(34, 211, 238, .14), transparent 60%);
+  background-size: auto;
+}
