@@ -171,6 +171,22 @@
           "$other": { ".validate": false }
         },
 
+        "canvas": {
+          ".read": "auth !== null && root.child('rooms/' + $code + '/players/' + auth.uid).exists()",
+          ".write": "auth !== null && root.child('rooms/' + $code + '/roomInfo/hostId').val() === auth.uid && !newData.exists()",
+          "$round": {
+            "$stroke": {
+              ".write": "auth !== null && !data.exists() && root.child('rooms/' + $code + '/game/turn').val() === auth.uid && root.child('rooms/' + $code + '/game/round').val() + '' === $round && root.child('rooms/' + $code + '/game/phase').val() === 'play' && root.child('rooms/' + $code + '/roomInfo/status').val() !== 'ended'",
+              ".validate": "newData.hasChild('k')",
+              "k": { ".validate": "newData.isString() && newData.val().matches(/^(line|clear|undo)$/)" },
+              "p": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+              "c": { ".validate": "newData.isString() && newData.val().length <= 9" },
+              "w": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 60" },
+              "s": { ".validate": "newData.isString() && newData.val().length <= 16" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
         "$other": { ".validate": false }
       }
     }

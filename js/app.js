@@ -46,7 +46,11 @@ const IMAGES = {
   'name-place': photo('photo-1769162019571-8092c59573ca'),
   'bingo': photo('photo-1747623481210-1a8e1a6719d7'),
   'never-have-i-ever': photo('photo-1765991736112-947360518547'),
-  'raja-rani': photo('photo-1457694716743-eb419114c894')
+  'raja-rani': photo('photo-1457694716743-eb419114c894'),
+  'caption-this': photo('photo-1466921583968-f07aa80c526e'),
+  'draw-guess': photo('photo-1612878010854-1250dfc5000a'),
+  'build-story': photo('photo-1560091549-c6c2e6fdce59'),
+  'kbc': photo('photo-1665789318391-6057c533005e')
 };
 
 const gameCard = g => `

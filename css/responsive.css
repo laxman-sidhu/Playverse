@@ -275,3 +275,6 @@
     radial-gradient(800px 520px at 0% 100%, rgba(34, 211, 238, .14), transparent 60%);
   background-size: auto;
 }
+
+/* ── Update 11: plain home hero (no dotted pattern) ── */
+.hero-grid { display: none; }

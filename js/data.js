@@ -58,7 +58,7 @@ async function fetchText(url, ms = 9000) {
   }
 }
 
-async function loadSheetRaw(key, { refresh = false } = {}) {
+export async function loadSheet(key, { refresh = false } = {}) {
   if (!(key in CONFIG.sheets)) throw new Error("This game's content isn't set up yet.");
   if (!refresh && mem.has(key)) return mem.get(key);
   if (inflight.has(key)) return inflight.get(key);
@@ -114,22 +114,4 @@ export function clearCache() {
   try {
     Object.keys(sessionStorage).filter(k => k.startsWith('sheet:')).forEach(k => sessionStorage.removeItem(k));
   } catch { /* ignore */ }
-}
-
-// ── Update 7: built-in fallback content ─────────────────────
-// A game can register built-in rows for its sheet tab. They are used when the tab isn't set up
-// in config.js yet (or can't be loaded and nothing is cached), so the game still works.
-const fallbacks = new Map();
-
-export function registerFallback(key, rows) {
-  fallbacks.set(key, Array.isArray(rows) ? rows : []);
-}
-
-export async function loadSheet(key, opts = {}) {
-  try {
-    return await loadSheetRaw(key, opts);
-  } catch (e) {
-    if (!fallbacks.has(key)) throw e;
-    return { rows: fallbacks.get(key).filter(r => r.id && isActive(r.active)), source: 'builtin' };
-  }
 }

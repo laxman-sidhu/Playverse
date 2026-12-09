@@ -41,7 +41,11 @@ export const CONFIG = {
     impostorWords:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=677309554&single=true&output=csv",
     roastCompliment:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1179866518&single=true&output=csv",
     funnyPrompts:   "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1384485364&single=true&output=csv",
-    neverHaveIEver: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=988739854&single=true&output=csv"
+    neverHaveIEver: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=988739854&single=true&output=csv",
+    captionThis:    "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=462247842&single=true&output=csv",
+    drawWords:      "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1722731855&single=true&output=csv",
+    kbcQuestions:   "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=1121419642&single=true&output=csv",
+    storyIdeas:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTBiG3LAxiETR-cuUOchWvsHm_JdQk7rFjwBMfq_668MK1GVLMbLgY18tJnaFwvES7teNg4N6rtM1A/pub?gid=799867132&single=true&output=csv"
   },
 
   // Optional: force the base URL used in invite links,

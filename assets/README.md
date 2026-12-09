@@ -51,6 +51,10 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | 🎱 Bingo (Housie / Tambola) | Party | 2+ | Everyone gets a card; take turns rolling numbers from 1 to 100 and mark them on your own card. | none needed |
 | 🙊 Never Have I Ever | Party | 2+ | Everyone secretly taps "I have" or "Never" and the answers are revealed together. | `neverHaveIEver` |
 | 👑 Raja Rani Chor Police | Deduction | 4+ | Everyone gets a secret role; the Police must find the Chor. | none needed |
+| 😂 Caption This | Party | 3+ | Everyone writes a caption for the same funny picture, then votes for the funniest. | `captionThis` |
+| 🎨 Draw & Guess | Party | 2+ | One player draws a secret word while everyone else races to guess it. | `drawWords` |
+| 📖 Build a Story | Party | 2+ | Players take turns adding one sentence each to a ridiculous group story. | `storyIdeas` (optional) |
+| 💰 Kaun Banega Crorepati? | Trivia | 2+ | A multiple-choice question appears and everyone races to pick the right answer. | `kbcQuestions` |
 
 ### Scoring
 
@@ -69,6 +73,10 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | Bingo | First Line +10 · Four Corners +10 · BINGO +25, for whoever marks the pattern first. Ties share the prize. |
 | Never Have I Ever | +1 for every "I have", or +1 for every "Never", or just for fun; the host chooses. |
 | Raja Rani Chor Police | Raja 1000 · Rani 700 · extra roles their own points. Chor caught: Police 400, Chor 0. Wrong arrest: Chor 400, Police 0. |
+| Caption This | The caption with the most votes gets +3. Ties share the prize. You can't vote for your own caption. |
+| Draw & Guess | Correct guessers: first +3, second +2, everyone after +1. The drawer gets +1 for every player who guesses the word. |
+| Build a Story | No points. The story is the prize. |
+| Kaun Banega Crorepati? | The fastest correct answer gets as many points as there are players, the next one less, and so on (5 players: 5, 4, 3, 2, 1). Wrong answers get 0. |
 
 ### Game details
 
@@ -87,6 +95,25 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
   - **Roles:** dealt in secret every round. Raja 1000, Rani 700, Police 400, Chor 0.
   - **The arrest:** the Police is revealed to everyone, picks a suspect and confirms the arrest.
   - **Bigger groups:** with more than 4 players, the host's extra roles are dealt in order. Write them one per line in the lobby with their points, for example `Mantri 800`, `Sipahi 500`, `Hathi 200`. Anyone left over becomes Praja (100).
+- **Caption This.**
+  - Pictures take turns between meme-worthy faces and unusual situations; the host can pick only one kind.
+  - Everyone writes a caption in secret, then votes on the anonymous captions.
+  - The host picks the writing time and the voting time.
+- **Draw & Guess.**
+  - **Choosing:** the drawer gets three secret words and has 15 seconds to pick one; otherwise one is picked at random.
+  - **Drawing:** colours, three brush sizes, an eraser, undo and clear. Each round has a new drawer.
+  - **Guessing:** wrong guesses appear in the guess list. Correct guesses stay hidden and the player is marked as having guessed it. Small typos still count.
+  - **Hints:** letters of the word are revealed at half time and again at three quarters.
+  - **Rules:** this game needs the `canvas` section of the database rules.
+- **Build a Story.**
+  - **Turns:** every round each player adds one sentence, starting with a different player each round. Everyone sees who is writing.
+  - **The board:** each new sentence appears under the last one, so the story builds up line by line.
+  - **Rounds:** the host sets the number of rounds and the time per sentence. After the last round they can tap "Add one more round" if the story needs it.
+  - **The end:** the final screen shows the whole story.
+  - **Ideas:** if the `storyIdeas` tab is set up, the first writer sees a random idea to start from.
+- **Kaun Banega Crorepati?**
+  - Four options, one right answer, one try each. The options are shuffled every time.
+  - The host picks the time per question and the difficulty.
 - **Impostor.** The impostor either knows only the category, or secretly gets a similar decoy word and may not realise they're the impostor. Five or more players can have two impostors.
 - **Truth or Dare.** The others vote between three prompts from the deck or "write our own". If "write our own" wins, the player answers every custom prompt.
 
@@ -119,7 +146,7 @@ Good to know:
 - **Anonymous players.** Each browser signs in anonymously to Firebase and gets a temporary player ID. There's no email, password or phone number. Clearing browser data gives a new ID.
 - **The host's browser runs the game.** `js/games.js` contains a shared game engine. Only the host's browser moves the game forward through its phases: `starting → (setup) → play → reveal → final`. Every player's screen simply shows what's in the database, so all screens stay in sync.
 - **Hidden information stays hidden.** Private roles, secret words and role cards are stored at `secret/PLAYERID` (only that player can read them). Hidden answers are stored in `hostOnly` (only the host's browser can read them). Private answers are stored in `guesses` until the reveal. The database rules enforce this.
-- **Game content comes from Google Sheets.** Each game reads its tab as CSV when it starts. The content is cached for the browser session, so a short outage doesn't stop a game. Never Have I Ever also has a built-in deck it uses until its tab is set up.
+- **Game content comes from Google Sheets.** Each game reads its tab as CSV when it starts. The content is cached for the browser session, so a short outage doesn't stop a game. If a game's tab isn't set up yet, that game can't start.
 - **Games are plug-ins.** Each game is one file in `games/` that describes its rules, options and how to make, show and score a round. The engine handles everything else: timers, votes, scores, reactions, chat, history, stats and rematches.
 - **Light on connections.** The Firebase SDK only loads when someone creates or joins a room, and the connection closes when they leave. This keeps usage inside the free tier.
 
@@ -138,7 +165,7 @@ Playverse/
 │   ├── app.js                  Pages, create/join flows, lobby, game-card photos
 │   ├── games.js                Shared game engine and the list of games
 │   ├── room.js                 Rooms, presence, host hand-over, ending a room
-│   ├── data.js                 Loads and filters sheet content, built-in fallbacks
+│   ├── data.js                 Loads and filters sheet content
 │   ├── player.js               Profile form, emoji and photo avatars, camera
 │   ├── storage.js              Photo resizing and Cloudinary upload
 │   ├── chat.js                 In-room chat
@@ -147,7 +174,7 @@ Playverse/
 │   ├── navigation.js           Page router (works on GitHub Pages)
 │   ├── qr.js                   Built-in QR code generator for invite links
 │   └── utils.js                Small shared helpers
-├── games/                      One file per game (13 games)
+├── games/                      One file per game (17 games)
 └── assets/                     Everything that isn't loaded as code
 ```
 
@@ -238,8 +265,12 @@ If you raise `maxPlayers` (12) or `maxRounds` (30), change the matching numbers 
 | `impostorWords` | Impostor: Word Edition | ID, Word, Category, Difficulty, Active (decoy mode picks another word from the same category) |
 | `roastCompliment` | Roast or Compliment | ID, Type (`Roast` or `Compliment`), Prompt, Category, Active (use `{player}`) |
 | `neverHaveIEver` | Never Have I Ever | ID, Prompt, Category, Intensity, Active (write only the part after "Never have I ever") |
+| `captionThis` | Caption This | ID, Image URL, Type (`Meme` or `Situation`), Category, Active (the Image URL must start with `https://`) |
+| `drawWords` | Draw & Guess | ID, Word, Category, Difficulty, Active |
+| `kbcQuestions` | Kaun Banega Crorepati? | ID, Question, Option A, Option B, Option C, Option D, Answer (`A`, `B`, `C` or `D`), Category, Difficulty, Active |
+| `storyIdeas` | Build a Story (optional) | ID, Idea, Active (an idea shown to the first writer; leave the link unset to start with a blank page) |
 
-Name, Place, Animal, Thing, Bingo and Raja Rani Chor Police need no sheet.
+Name, Place, Animal, Thing, Bingo and Raja Rani Chor Police need no sheet. Build a Story only uses the optional `storyIdeas` tab.
 
 The three movie tabs should use the same category names (for example Bollywood, Hollywood, South Indian, Animated), so the lobby shows one set of categories.
 
@@ -266,6 +297,7 @@ Example rows:
 - Players sign in anonymously; the Firebase rules decide what each one may read and write.
 - Only the host can change settings, run the game, write scores and end the room.
 - Players can only write their own profile, votes, private answers, reactions and chat messages.
+- In Draw & Guess, only the current drawer can add strokes to the drawing (the `canvas` section of the rules).
 - Secret roles are readable only by their owner. Hidden answers are readable only by the host. Room data is readable only by its members. The basic room info (game, status) is readable by anyone signed in who knows the code, so they can join.
 - The Cloudinary API secret exists only in Apps Script Script Properties. It's never in the code, the sheet or the database.
 - Games run on the host's device, so they aren't cheat-proof. It's a party, not a tournament.
@@ -314,6 +346,7 @@ In the Apps Script editor, run `showLog` to see recent clean-ups and the retry q
 | New sheet rows don't appear | Wait a few minutes, then open the site in a new tab. Content is cached per tab. |
 | A category is missing in the lobby | Check the Category column of that tab and that the rows are Active. |
 | Raja Rani Chor Police won't start | It needs at least 4 players. |
+| Draw & Guess: drawings don't appear | Publish `assets/firebase/database.rules.json` again in the Firebase console. It has a `canvas` section for drawings. |
 | Photo upload fails | Check the Cloudinary upload preset: Unsigned, no folder prefix, no filename options. |
 | Photos aren't deleted | The `ROOT_FOLDER` Script Property must match `cloudinary.rootFolder`. Run `showLog` in Apps Script. |
 | No QR code in the lobby | The invite link is too long for the built-in generator. Share the link instead. |

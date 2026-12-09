@@ -4,10 +4,6 @@
 import { esc, pick } from '../js/utils.js';
 import { countdown } from '../js/ui.js';
 
-const FALLBACK = {
-  truth: "What's the most embarrassing thing in your camera roll right now?",
-  dare: 'Do your best impression of another player until someone guesses who it is.'
-};
 let stopVoteTimer = null;
 const openCustom = new Set();   // rounds where this tab opened the "write our own" box
 const isChoice = v => typeof v === 'string' && (/^o\d$/.test(v) || (v.startsWith('c:') && v.trim().length > 2));
@@ -81,7 +77,6 @@ export default {
       });
       if (row) picks.push(row.prompt);
     }
-    if (!picks.length) picks.push(FALLBACK[type]);
     const vt = Number(ctx.options.voteTimer) || 0;
     return {
       result: {
@@ -130,7 +125,7 @@ export default {
     if (chosen === 'custom' && customs.length) prompts = customs.map(t => fill(ctx, t));
     else {
       if (chosen === 'custom') chosen = pick(options)?.k || 'o0';
-      prompts = [(options.find(o => o.k === chosen) || options[0] || { t: FALLBACK[r.type] }).t];
+      prompts = [(options.find(o => o.k === chosen) || options[0] || { t: '' }).t];
     }
     return {
       result: { chosen, prompts, counts, voted: keys.length > 0 },

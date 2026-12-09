@@ -705,3 +705,96 @@ button.bingo-cell.hit { cursor: default; transform: none; }
 .rr-role { font-weight: 700; color: var(--muted); white-space: nowrap; }
 .rr-pts { min-width: 64px; text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--green); }
 .rr-pts.zero { color: var(--muted); }
+
+/* ── Update 11: Caption This ── */
+.cap-figure { position: relative; margin: 0 auto; width: 100%; max-width: 600px; border-radius: 20px; overflow: hidden; background: var(--soft); box-shadow: var(--shadow); }
+.cap-figure img { display: block; width: 100%; max-height: min(55vh, 440px); object-fit: cover; }
+.cap-figure.small { max-width: 420px; }
+.cap-figure.small img { max-height: 240px; }
+.cap-figure.broken img { display: none; }
+.cap-figure.broken::after { content: "🖼️ This picture didn't load"; display: grid; place-items: center; min-height: 180px; color: var(--muted); font-weight: 700; }
+
+/* ── Update 11: Kaun Banega Crorepati? ── */
+.kbc-stage {
+  display: grid; gap: 14px; padding: 22px 18px; border-radius: 22px; color: #fff;
+  background: radial-gradient(circle at 50% -20%, #7e22ce, #1e1b4b 70%); box-shadow: var(--shadow-lg);
+}
+.kbc-stage .category-tag { background: rgba(255, 255, 255, .14); color: #fde68a; }
+.kbc-q {
+  margin: 0; padding: 14px 18px; border-radius: 16px; text-align: center;
+  font-size: clamp(1.2rem, 3.4vw, 1.75rem); line-height: 1.3;
+  border: 2px solid #fbbf24; background: rgba(0, 0, 0, .25);
+}
+.kbc-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kbc-opt {
+  display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 16px;
+  border-radius: 999px; border: 2px solid #fbbf24; background: rgba(0, 0, 0, .28); color: #fff;
+  font: inherit; font-weight: 700; text-align: left; cursor: pointer; transition: transform .15s, background .2s;
+}
+.kbc-opt b { color: #fbbf24; font-weight: 900; }
+.kbc-opt span { min-width: 0; overflow-wrap: anywhere; }
+.kbc-opt em { margin-left: auto; font-style: normal; font-size: .8rem; opacity: .85; white-space: nowrap; }
+button.kbc-opt:hover:not([disabled]) { transform: translateY(-2px); background: rgba(251, 191, 36, .18); }
+.kbc-opt[disabled] { cursor: default; }
+.kbc-opt.picked { background: #f59e0b; color: #1f1637; }
+.kbc-opt.picked b { color: #1f1637; }
+.kbc-opt.correct { background: #16a34a; border-color: #4ade80; color: #fff; }
+.kbc-opt.wrong { background: #dc2626; border-color: #f87171; color: #fff; }
+.kbc-opt.correct b, .kbc-opt.wrong b { color: #fff; }
+
+/* ── Update 11: Build a Story ── */
+.story-idea { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--soft); text-align: center; }
+.story-board {
+  list-style: none; margin: 0; padding: 16px; border-radius: 18px; background: var(--soft);
+  display: grid; gap: 8px; max-height: min(60vh, 520px); overflow-y: auto;
+}
+.story-line { display: flex; align-items: flex-start; gap: 10px; }
+.story-line p {
+  margin: 0; padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: var(--card);
+  font-size: 1.02rem; line-height: 1.45; overflow-wrap: anywhere; box-shadow: var(--shadow);
+}
+.story-line.new p { box-shadow: 0 0 0 2px var(--accent), var(--shadow); animation: fade-up .4s ease both; }
+.story-line.skip span { align-self: center; font-size: .85rem; color: var(--muted); font-style: italic; }
+.story-line.typing p { display: flex; align-items: center; gap: 10px; background: transparent; box-shadow: none; }
+.story-line.typing .dots i { width: 8px; height: 8px; }
+.story-sep { text-align: center; font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.story-empty { text-align: center; padding: 20px; }
+.story-form { display: grid; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto; }
+.story-final { text-align: left; }
+.story-final h3 { margin: 0 0 8px; }
+.story-text { margin: 0; font-size: 1.08rem; line-height: 1.7; }
+
+/* ── Update 11: Draw & Guess ── */
+.dg-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.dg-word { margin: 0; font-size: 1.1rem; }
+.dg-word strong { font-size: 1.4rem; letter-spacing: .04em; }
+.dg-hint { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.dg-hint b { width: 24px; height: 32px; display: grid; place-items: end center; border-bottom: 3px solid var(--ink); font-size: 1.2rem; font-weight: 900; text-transform: uppercase; }
+.dg-hint i.gap { width: 14px; }
+.dg-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.dg-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.dg-color { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--card); background: var(--c); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.dg-color.on { box-shadow: 0 0 0 3px var(--accent); transform: scale(1.1); }
+.dg-size, .dg-btn {
+  width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+  border: 2px solid var(--line); background: var(--card); color: var(--ink); font-size: 1.05rem; cursor: pointer;
+}
+.dg-size i { width: var(--s); height: var(--s); border-radius: 50%; background: var(--ink); }
+.dg-size.on, .dg-btn.on { border-color: var(--accent); background: var(--soft); }
+.dg-sep { width: 1px; height: 28px; margin: 0 4px; background: var(--line); }
+.dg-board {
+  width: 100%; max-width: 760px; margin: 0 auto; aspect-ratio: 4 / 3; overflow: hidden;
+  border-radius: 18px; border: 2px solid var(--line); background: #fff; box-shadow: var(--shadow);
+}
+.dg-board canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.dg-board.can-draw canvas { cursor: crosshair; }
+.dg-side { display: grid; gap: 10px; }
+.dg-correct { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dg-feed { list-style: none; margin: 0; padding: 10px 12px; max-height: 170px; overflow-y: auto; border-radius: 14px; background: var(--soft); display: grid; gap: 4px; font-size: .92rem; overflow-wrap: anywhere; }
+.dg-feed li.ok { color: var(--green); font-weight: 800; }
+
+@media (max-width: 640px) {
+  .kbc-opts { grid-template-columns: 1fr; }
+  .dg-color { width: 26px; height: 26px; }
+  .dg-size, .dg-btn { width: 34px; height: 34px; }
+}

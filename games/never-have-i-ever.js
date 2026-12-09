@@ -1,62 +1,8 @@
 // Never Have I Ever: a statement appears and everyone secretly taps "I have" or "Never".
 // All answers are revealed together.
-// Statements come from the "neverHaveIEver" sheet tab; the built-in deck below is used until it is set up.
+// Statements come from the "neverHaveIEver" sheet tab.
 import { esc } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
-import * as data from '../js/data.js';
-
-const BUILTIN = [
-  {"id":"NHI001","prompt":"eaten food that fell on the floor","category":"Food","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI002","prompt":"eaten a whole pizza by myself","category":"Food","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI003","prompt":"put ketchup on something that really didn't need it","category":"Food","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI004","prompt":"eaten from a friend's plate without asking","category":"Food","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI005","prompt":"drunk milk straight from the carton","category":"Food","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI006","prompt":"pretended to love a dish someone cooked for me","category":"Food","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI007","prompt":"missed a flight, train or bus","category":"Travel","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI008","prompt":"got lost in a place I know well","category":"Travel","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI009","prompt":"fallen asleep on a stranger's shoulder","category":"Travel","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI010","prompt":"been to more than five countries","category":"Travel","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI011","prompt":"packed for a trip on the morning I left","category":"Travel","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI012","prompt":"sent a message to the wrong person","category":"Tech","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI013","prompt":"liked a very old photo by accident while scrolling someone's profile","category":"Tech","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI014","prompt":"pretended my phone was dying to end a call","category":"Tech","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI015","prompt":"stayed up all night watching a series","category":"Tech","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI016","prompt":"googled myself","category":"Tech","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI017","prompt":"read someone's messages over their shoulder","category":"Tech","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI018","prompt":"fallen asleep in class or in a meeting","category":"School & Work","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI019","prompt":"copied someone's homework","category":"School & Work","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI020","prompt":"called a teacher \"mum\" or \"dad\" by accident","category":"School & Work","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI021","prompt":"replied all to an email I shouldn't have","category":"School & Work","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI022","prompt":"called in sick when I wasn't sick","category":"School & Work","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI023","prompt":"looked busy while doing absolutely nothing","category":"School & Work","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI024","prompt":"waved back at someone who wasn't waving at me","category":"Social","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI025","prompt":"forgotten someone's name right after they told me","category":"Social","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI026","prompt":"pretended not to see someone to avoid talking to them","category":"Social","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI027","prompt":"laughed so hard a drink came out of my nose","category":"Social","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI028","prompt":"ghosted someone","category":"Social","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI029","prompt":"lied about my age","category":"Social","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI030","prompt":"checked an ex's social media late at night","category":"Social","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI031","prompt":"had a crush on a friend's partner","category":"Social","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI032","prompt":"tripped over nothing in public","category":"Embarrassing","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI033","prompt":"sung loudly in the car and been seen","category":"Embarrassing","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI034","prompt":"walked into a glass door","category":"Embarrassing","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI035","prompt":"worn the same clothes two days in a row","category":"Embarrassing","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI036","prompt":"cried at a cartoon or an advert","category":"Embarrassing","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI037","prompt":"been caught talking to myself","category":"Embarrassing","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI038","prompt":"said \"you too\" when a waiter told me to enjoy my meal","category":"Embarrassing","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI039","prompt":"broken a bone","category":"Everyday","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI040","prompt":"cut my own hair","category":"Everyday","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI041","prompt":"forgotten a close friend's birthday","category":"Everyday","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI042","prompt":"blamed a smell on someone else","category":"Everyday","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI043","prompt":"re-gifted a present","category":"Everyday","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI044","prompt":"snooped through someone's drawers","category":"Everyday","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI045","prompt":"made up an excuse to get out of plans","category":"Everyday","intensity":"Wild","active":"TRUE"},
-  {"id":"NHI046","prompt":"binge-watched a whole season in one day","category":"Everyday","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI047","prompt":"talked my way out of a fine","category":"Everyday","intensity":"Spicy","active":"TRUE"},
-  {"id":"NHI048","prompt":"won a prize in a competition","category":"Everyday","intensity":"Mild","active":"TRUE"},
-  {"id":"NHI049","prompt":"kept a library book for more than a year","category":"Everyday","intensity":"Mild","active":"TRUE"}
-];
-data.registerFallback?.('neverHaveIEver', BUILTIN);
 
 const statement = s => String(s || '').trim()
   .replace(/^never\s+have\s+i\s+ever[\s,:.…-]*/i, '')

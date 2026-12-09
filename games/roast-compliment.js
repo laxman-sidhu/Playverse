@@ -3,11 +3,6 @@
 import { esc, pick, randInt, shuffle, splitList } from '../js/utils.js';
 import { avatarHTML } from '../js/ui.js';
 
-const FALLBACK = {
-  roast: 'If {player} were a kitchen appliance, which one would they be... and why?',
-  compliment: "What's something {player} is secretly amazing at?"
-};
-
 const others = ctx => ctx.players.filter(p => p.id !== ctx.turn).map(p => p.id);
 
 export default {
@@ -44,7 +39,8 @@ export default {
     if (!target) return null;
     const type = ctx.options.mode === 'mix' ? pick(['roast', 'compliment']) : ctx.options.mode;
     const r = ctx.draw('roastCompliment', { filter: x => (x.type || '').toLowerCase() === type });
-    const prompt = r?.prompt || FALLBACK[type];
+    if (!r?.prompt) return null;
+    const prompt = r.prompt;
     return { turn: target, data: { type, prompt: prompt.replace(/\{player\}/gi, ctx.name(target)) } };
   },
 

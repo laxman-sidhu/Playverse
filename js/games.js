@@ -48,11 +48,15 @@ import nameplace from '../games/name-place.js';
 import bingo from '../games/bingo.js';
 import neverHaveIEver from '../games/never-have-i-ever.js';
 import rajaRani from '../games/raja-rani.js';
+import captionThis from '../games/caption-this.js';
+import drawGuess from '../games/draw-guess.js';
+import buildStory from '../games/build-story.js';
+import kbc from '../games/kbc.js';
 import { mountChat } from './chat.js';
 
 const L = CONFIG.limits;
 
-export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani];
+export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani, captionThis, drawGuess, buildStory, kbc];
 export const getGame = id => GAMES.find(g => g.id === id) || GAMES[0];
 
 export const GAME_CATEGORIES = [
@@ -874,6 +878,7 @@ export class GameRunner {
     return `
       <div class="final">
         ${ctx.game.note ? `<p class="note">${esc(ctx.game.note)}</p>` : ''}
+        ${this.mod.finalExtra ? this.mod.finalExtra(ctx) : ''}
         <div class="winner">
           ${scored && !tie ? avatarHTML(top.player, 'xl') : '<span class="state-emoji">🏁</span>'}
           <h2>${heading}</h2>
