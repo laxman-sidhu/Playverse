@@ -52,11 +52,13 @@ import captionThis from '../games/caption-this.js';
 import drawGuess from '../games/draw-guess.js';
 import buildStory from '../games/build-story.js';
 import kbc from '../games/kbc.js';
+import codeBreaker from '../games/code-breaker.js';
+import auction from '../games/auction.js';
 import { mountChat } from './chat.js';
 
 const L = CONFIG.limits;
 
-export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani, captionThis, drawGuess, buildStory, kbc];
+export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani, captionThis, drawGuess, buildStory, kbc, codeBreaker, auction];
 export const getGame = id => GAMES.find(g => g.id === id) || GAMES[0];
 
 export const GAME_CATEGORIES = [

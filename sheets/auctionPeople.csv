@@ -1,0 +1,102 @@
+ID,Name,Image URL,Category,Role,Rating,Base Price,Active
+AU001,Virat Kohli,,Cricketers,Batter,96,140,TRUE
+AU002,Rohit Sharma,,Cricketers,Batter,93,120,TRUE
+AU003,MS Dhoni,,Cricketers,Wicketkeeper,95,130,TRUE
+AU004,Jasprit Bumrah,,Cricketers,Bowler,96,140,TRUE
+AU005,Hardik Pandya,,Cricketers,All-rounder,88,90,TRUE
+AU006,Ravindra Jadeja,,Cricketers,All-rounder,90,100,TRUE
+AU007,Shubman Gill,,Cricketers,Batter,87,80,TRUE
+AU008,Rishabh Pant,,Cricketers,Wicketkeeper,88,90,TRUE
+AU009,KL Rahul,,Cricketers,Wicketkeeper,84,70,TRUE
+AU010,Suryakumar Yadav,,Cricketers,Batter,88,90,TRUE
+AU011,Mohammed Shami,,Cricketers,Bowler,86,80,TRUE
+AU012,Kuldeep Yadav,,Cricketers,Bowler,84,70,TRUE
+AU013,Yuzvendra Chahal,,Cricketers,Bowler,80,50,TRUE
+AU014,Sachin Tendulkar,,Cricketers,Batter,99,150,TRUE
+AU015,Yuvraj Singh,,Cricketers,All-rounder,89,90,TRUE
+AU016,AB de Villiers,,Cricketers,Batter,95,130,TRUE
+AU017,Ben Stokes,,Cricketers,All-rounder,91,110,TRUE
+AU018,Rashid Khan,,Cricketers,Bowler,92,110,TRUE
+AU019,Pat Cummins,,Cricketers,Bowler,91,110,TRUE
+AU020,Glenn Maxwell,,Cricketers,All-rounder,84,70,TRUE
+AU021,Kane Williamson,,Cricketers,Batter,89,90,TRUE
+AU022,Steve Smith,,Cricketers,Batter,90,100,TRUE
+AU023,Smriti Mandhana,,Cricketers,Batter,88,90,TRUE
+AU024,Harmanpreet Kaur,,Cricketers,Batter,86,80,TRUE
+AU025,Shreyas Iyer,,Cricketers,Batter,83,60,TRUE
+AU026,Axar Patel,,Cricketers,All-rounder,82,60,TRUE
+AU027,Lionel Messi,,Footballers,Forward,99,150,TRUE
+AU028,Cristiano Ronaldo,,Footballers,Forward,97,140,TRUE
+AU029,Kylian Mbappé,,Footballers,Forward,95,130,TRUE
+AU030,Erling Haaland,,Footballers,Forward,94,130,TRUE
+AU031,Neymar Jr,,Footballers,Forward,89,90,TRUE
+AU032,Kevin De Bruyne,,Footballers,Midfielder,90,100,TRUE
+AU033,Mohamed Salah,,Footballers,Forward,92,110,TRUE
+AU034,Virgil van Dijk,,Footballers,Defender,89,90,TRUE
+AU035,Luka Modrić,,Footballers,Midfielder,89,90,TRUE
+AU036,Jude Bellingham,,Footballers,Midfielder,91,110,TRUE
+AU037,Vinícius Júnior,,Footballers,Forward,92,110,TRUE
+AU038,Harry Kane,,Footballers,Forward,91,110,TRUE
+AU039,Thibaut Courtois,,Footballers,Goalkeeper,89,90,TRUE
+AU040,Sunil Chhetri,,Footballers,Forward,84,70,TRUE
+AU041,Shah Rukh Khan,,Actors,Actor,98,150,TRUE
+AU042,Amitabh Bachchan,,Actors,Actor,97,140,TRUE
+AU043,Salman Khan,,Actors,Actor,92,110,TRUE
+AU044,Aamir Khan,,Actors,Actor,93,120,TRUE
+AU045,Hrithik Roshan,,Actors,Actor,91,110,TRUE
+AU046,Ranbir Kapoor,,Actors,Actor,89,90,TRUE
+AU047,Ranveer Singh,,Actors,Actor,88,90,TRUE
+AU048,Akshay Kumar,,Actors,Actor,87,80,TRUE
+AU049,Deepika Padukone,,Actors,Actress,92,110,TRUE
+AU050,Alia Bhatt,,Actors,Actress,91,110,TRUE
+AU051,Priyanka Chopra,,Actors,Actress,91,110,TRUE
+AU052,Kareena Kapoor,,Actors,Actress,87,80,TRUE
+AU053,Rajinikanth,,Actors,Actor,97,140,TRUE
+AU054,Prabhas,,Actors,Actor,89,90,TRUE
+AU055,Allu Arjun,,Actors,Actor,90,100,TRUE
+AU056,Thalapathy Vijay,,Actors,Actor,89,90,TRUE
+AU057,Vicky Kaushal,,Actors,Actor,85,70,TRUE
+AU058,Tom Cruise,,Actors,Actor,93,120,TRUE
+AU059,Leonardo DiCaprio,,Actors,Actor,94,120,TRUE
+AU060,Keanu Reeves,,Actors,Actor,90,100,TRUE
+AU061,Arijit Singh,,Singers,Singer,96,140,TRUE
+AU062,Shreya Ghoshal,,Singers,Singer,94,120,TRUE
+AU063,A. R. Rahman,,Singers,Composer,97,140,TRUE
+AU064,Lata Mangeshkar,,Singers,Legend,99,150,TRUE
+AU065,Kishore Kumar,,Singers,Legend,98,150,TRUE
+AU066,Sonu Nigam,,Singers,Singer,89,90,TRUE
+AU067,Diljit Dosanjh,,Singers,Singer,91,110,TRUE
+AU068,Badshah,,Singers,Rapper,82,60,TRUE
+AU069,Neha Kakkar,,Singers,Singer,81,50,TRUE
+AU070,Sunidhi Chauhan,,Singers,Singer,88,90,TRUE
+AU071,Taylor Swift,,Singers,Singer,95,130,TRUE
+AU072,Ed Sheeran,,Singers,Singer,90,100,TRUE
+AU073,Prabhu Deva,,Dancers,Dancer,94,120,TRUE
+AU074,Madhuri Dixit,,Dancers,Dancer,94,120,TRUE
+AU075,Michael Jackson,,Dancers,Legend,99,150,TRUE
+AU076,Remo D'Souza,,Dancers,Choreographer,85,70,TRUE
+AU077,Terence Lewis,,Dancers,Choreographer,82,60,TRUE
+AU078,Tiger Shroff,,Dancers,Dancer,86,80,TRUE
+AU079,Nora Fatehi,,Dancers,Dancer,84,70,TRUE
+AU080,Shakti Mohan,,Dancers,Dancer,82,60,TRUE
+AU081,Farah Khan,,Dancers,Choreographer,83,60,TRUE
+AU082,Iron Man,,Superheroes,Avenger,94,120,TRUE
+AU083,Captain America,,Superheroes,Avenger,92,110,TRUE
+AU084,Thor,,Superheroes,Avenger,96,140,TRUE
+AU085,Hulk,,Superheroes,Avenger,95,130,TRUE
+AU086,Spider-Man,,Superheroes,Avenger,90,100,TRUE
+AU087,Black Widow,,Superheroes,Avenger,86,80,TRUE
+AU088,Doctor Strange,,Superheroes,Sorcerer,94,120,TRUE
+AU089,Black Panther,,Superheroes,King of Wakanda,91,110,TRUE
+AU090,Scarlet Witch,,Superheroes,Avenger,96,140,TRUE
+AU091,Captain Marvel,,Superheroes,Avenger,95,130,TRUE
+AU092,Wolverine,,Superheroes,X-Men,90,100,TRUE
+AU093,Deadpool,,Superheroes,Mercenary,85,70,TRUE
+AU094,Superman,,Superheroes,Justice League,98,150,TRUE
+AU095,Batman,,Superheroes,Justice League,93,120,TRUE
+AU096,Wonder Woman,,Superheroes,Justice League,95,130,TRUE
+AU097,The Flash,,Superheroes,Justice League,91,110,TRUE
+AU098,Aquaman,,Superheroes,Justice League,87,80,TRUE
+AU099,Shaktimaan,,Superheroes,Desi Hero,90,100,TRUE
+AU100,Krrish,,Superheroes,Desi Hero,88,90,TRUE
+AU101,G.One,,Superheroes,Desi Hero,80,50,TRUE

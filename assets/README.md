@@ -55,6 +55,8 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | 🎨 Draw & Guess | Party | 2+ | One player draws a secret word while everyone else races to guess it. | `drawWords` |
 | 📖 Build a Story | Party | 2+ | Players take turns adding one sentence each to a ridiculous group story. | `storyIdeas` (optional) |
 | 💰 Kaun Banega Crorepati? | Trivia | 2+ | A multiple-choice question appears and everyone races to pick the right answer. | `kbcQuestions` |
+| 🔐 Code Breaker | Deduction | 2+ | Everyone cracks the same secret code on their own, with clues after every guess. | none needed |
+| 🔨 Auction | Party | 2+ | Secret bids from the same purse to build the best team of cricketers, film stars, singers or superheroes. | `auctionPeople` |
 
 ### Scoring
 
@@ -77,6 +79,8 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | Draw & Guess | Correct guessers: first +3, second +2, everyone after +1. The drawer gets +1 for every player who guesses the word. |
 | Build a Story | No points. The story is the prize. |
 | Kaun Banega Crorepati? | The fastest correct answer gets as many points as there are players, the next one less, and so on (5 players: 5, 4, 3, 2, 1). Wrong answers get 0. |
+| Code Breaker | The first to crack the code gets as many points as there are players, the next one less, and so on. Not cracked: 0. |
+| Auction | The total Rating of your team, plus 1 point for every 1% of your purse you didn't spend. |
 
 ### Game details
 
@@ -114,6 +118,16 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 - **Kaun Banega Crorepati?**
   - Four options, one right answer, one try each. The options are shuffled every time.
   - The host picks the time per question and the difficulty.
+- **Code Breaker.**
+  - Everyone gets the same secret code (3, 4 or 5 digits) and cracks it on their own.
+  - After every guess: 🟢 right digit in the right place, 🟡 right digit in the wrong place. Guesses and clues are private; the others only see how many tries you have used.
+  - The host picks the code length, the number of wrong guesses allowed, whether digits can repeat and the time per code. Run out of guesses and you're out for that code.
+- **Auction.**
+  - Everyone gets the same purse. People from the `auctionPeople` tab come up one at a time with their picture, role, rating and base price.
+  - Everyone who can still buy places one secret bid. The highest bid wins and pays; if two bids match, the earlier one wins. No bids means unsold.
+  - Every team is shown to everyone as the auction goes on.
+  - The host picks the team size, the purse, the bid time and the categories (only Cricketers makes it a cricket auction). People come up at random, but the host can queue anyone to come up next, or choose every lot.
+  - One round is one whole auction.
 - **Impostor.** The impostor either knows only the category, or secretly gets a similar decoy word and may not realise they're the impostor. Five or more players can have two impostors.
 - **Truth or Dare.** The others vote between three prompts from the deck or "write our own". If "write our own" wins, the player answers every custom prompt.
 
@@ -174,7 +188,7 @@ Playverse/
 │   ├── navigation.js           Page router (works on GitHub Pages)
 │   ├── qr.js                   Built-in QR code generator for invite links
 │   └── utils.js                Small shared helpers
-├── games/                      One file per game (17 games)
+├── games/                      One file per game (19 games)
 └── assets/                     Everything that isn't loaded as code
 ```
 
@@ -269,8 +283,9 @@ If you raise `maxPlayers` (12) or `maxRounds` (30), change the matching numbers 
 | `drawWords` | Draw & Guess | ID, Word, Category, Difficulty, Active |
 | `kbcQuestions` | Kaun Banega Crorepati? | ID, Question, Option A, Option B, Option C, Option D, Answer (`A`, `B`, `C` or `D`), Category, Difficulty, Active |
 | `storyIdeas` | Build a Story (optional) | ID, Idea, Active (an idea shown to the first writer; leave the link unset to start with a blank page) |
+| `auctionPeople` | Auction | ID, Name, Image URL, Category, Role, Rating, Base Price, Active (Rating 1–100 is what a person is worth at the end; Image URL must start with `https://`, and without one the card shows their initials) |
 
-Name, Place, Animal, Thing, Bingo and Raja Rani Chor Police need no sheet. Build a Story only uses the optional `storyIdeas` tab.
+Name, Place, Animal, Thing, Bingo, Raja Rani Chor Police and Code Breaker need no sheet. Build a Story only uses the optional `storyIdeas` tab.
 
 The three movie tabs should use the same category names (for example Bollywood, Hollywood, South Indian, Animated), so the lobby shows one set of categories.
 
