@@ -1,8 +1,11 @@
 // Battleship: two players hide their ships, then take turns firing at each other's grid.
-// With more than two players in the room, each round is a new match (1 v 2, 2 v 3…) and the others watch.
+// With more than two players the host chooses:
+//   • "all": everyone plays at once, one battle per pair. Pairings change every round so everyone meets everyone;
+//     with an odd number of players, one player sits out each round and can watch any battle.
+//   • "one": one battle at a time (1 v 2, 2 v 3 …) while everyone else watches.
 // Each fleet is handed in as a private guess (only the host's browser and its owner can read it), then kept in
 // hostOnly and copied back to the owner's secret/<player>. Shots travel as votes ("f<shot>:<cell>");
-// the host's browser checks them (hostTick). Points: the winner gets +3.
+// the host's browser checks them (hostTick). Points: each winner gets +3.
 import { esc, randInt } from '../js/utils.js';
 import { avatarHTML, confetti, toast } from '../js/ui.js';
 import { db } from '../js/database.js';
@@ -12,14 +15,34 @@ const NAMES = { 8: ['Battleship', 'Cruiser', 'Submarine', 'Destroyer', 'Patrol b
 const LETTERS = 'ABCDEFGHIJ';
 const started = new Set(), applied = new Set(), pending = new Map(), cheered = new Set(), drafts = new Map();
 let timers = [];
+let watching = null;
 const clearTimers = () => { timers.forEach(stop => stop()); timers = []; };
 const roundKey = ctx => `${ctx.game.startedAt}:${ctx.round}`;
 const listOf = v => (Array.isArray(v) ? v.filter(x => x != null) : Object.keys(v || {}).sort((a, b) => a - b).map(k => v[k]).filter(x => x != null));
+const matchesOf = d => (Array.isArray(d.matches) ? d.matches : Object.keys(d.matches || {}).sort((a, b) => a - b).map(k => d.matches[k]));
 const sizeOf = d => (Number(d.n) === 10 ? 10 : 8);
-const shotsOf = d => { const s = d.shots || []; const n = sizeOf(d) ** 2; return [String(s[0] || '.'.repeat(n)), String(s[1] || '.'.repeat(n))]; };
+const shotsOf = (m, n) => { const s = m.shots || []; return [String(s[0] || '.'.repeat(n * n)), String(s[1] || '.'.repeat(n * n))]; };
 const coord = (i, n) => `${LETTERS[i % n]}${Math.floor(i / n) + 1}`;
 const parseShot = v => { const m = /^f(\d+):(\d+)$/.exec(String(v || '')); return m ? { n: Number(m[1]), x: Number(m[2]) } : null; };
 const setAt = (s, i, ch) => s.slice(0, i) + ch + s.slice(i + 1);
+
+// Pairs for a round. "all": round-robin (circle method), so everyone meets everyone; "one": a single rotating match.
+function pairUp(ids, round, mode) {
+  const n = ids.length;
+  if (n < 2) return [];
+  if (n === 2) return [round % 2 ? [ids[0], ids[1]] : [ids[1], ids[0]]];
+  if (mode === 'one') return [[ids[(round - 1) % n], ids[round % n]]];
+  const list = [...ids];
+  if (list.length % 2) list.push(null);
+  const m = list.length, k = (round - 1) % (m - 1);
+  const rest = list.slice(1), arr = [list[0], ...rest.slice(k), ...rest.slice(0, k)];
+  const pairs = [];
+  for (let i = 0; i < m / 2; i++) {
+    const a = arr[i], b = arr[m - 1 - i];
+    if (a && b) pairs.push(round % 2 ? [a, b] : [b, a]);
+  }
+  return pairs;
+}
 
 function cellsOf(ship, len, n) {
   if (!ship) return null;
@@ -87,36 +110,29 @@ function gridHTML(n, cellFn, attr = 'data-bs-cell') {
   return h + '</div>';
 }
 const shotCell = ch => (ch === 'o' ? { cls: 'miss' } : ch === 'x' ? { cls: 'hit', txt: '✕' } : ch === 's' ? { cls: 'sunk', txt: '✕' } : null);
-
-function ownGrid(n, ships, sizes, shots) {
-  const occ = shipCellSet(ships, sizes, n);
-  return gridHTML(n, i => shotCell(shots[i]) || { cls: occ.has(i) ? 'ship' : '' });
-}
-function enemyGrid(n, shots, clickable) {
-  return gridHTML(n, i => shotCell(shots[i]) || { cls: 'free', click: clickable });
-}
+const ownGrid = (n, ships, sizes, shots) => { const occ = shipCellSet(ships, sizes, n); return gridHTML(n, i => shotCell(shots[i]) || { cls: occ.has(i) ? 'ship' : '' }); };
+const enemyGrid = (n, shots, clickable) => gridHTML(n, i => shotCell(shots[i]) || { cls: 'free', click: clickable });
 const myFleet = ctx => ctx.secret?.fleet || (typeof ctx.myGuess?.v === 'string' ? ctx.myGuess.v : '');
 
-function chipsHTML(ctx, d, active) {
-  const p = listOf(d.p), total = FLEETS[sizeOf(d)].length;
+function chipsHTML(ctx, m, n, active) {
+  const p = listOf(m.p), total = FLEETS[n].length;
   return `<div class="c4-players">${p.map((id, i) => `
     <span class="c4-chip ${i === active ? 'on' : ''}">${avatarHTML(ctx.player(id), 'sm')}<span>${esc(id === ctx.uid ? 'You' : ctx.name(id))}</span>
-      <b>🚢 ${total - (Number(d.sunk?.[i]) || 0)}</b></span>`).join('<span class="bs-vs">VS</span>')}</div>`;
+      <b>🚢 ${total - (Number(m.sunk?.[i]) || 0)}</b></span>`).join('<span class="bs-vs">VS</span>')}</div>`;
 }
 
-function lastHTML(ctx, d) {
-  const L = d.last;
+function lastHTML(ctx, m, n) {
+  const L = m.last;
   if (!L) return '';
-  const p = listOf(d.p), n = sizeOf(d), who = esc(ctx.name(p[L.by]));
-  const at = coord(L.cell, n);
+  const p = listOf(m.p), who = esc(ctx.name(p[L.by])), at = coord(L.cell, n);
   const text = L.res === 'miss' ? `🌊 ${who} fired at ${at}: miss.`
     : L.res === 'hit' ? `💥 ${who} fired at ${at}: HIT!`
     : `🔥 ${who} sank the ${esc(NAMES[n][L.ship] || 'ship')}!`;
   return `<p class="bs-last pop">${text}</p>`;
 }
 
-function placeHTML(d, dr) {
-  const n = sizeOf(d), sizes = FLEETS[n], names = NAMES[n];
+function placeHTML(n, dr) {
+  const sizes = FLEETS[n], names = NAMES[n];
   const occ = new Map();
   dr.ships.forEach((s, j) => (cellsOf(s, sizes[j], n) || []).forEach(x => occ.set(x, j)));
   const all = dr.ships.every(Boolean);
@@ -132,13 +148,12 @@ function placeHTML(d, dr) {
     <button type="button" class="btn btn-primary btn-lg btn-block" data-bs-ready ${all ? '' : 'disabled'}>✅ Ready for battle</button>`;
 }
 
-function mountPlace(ctx, box, d) {
-  const n = sizeOf(d), sizes = FLEETS[n];
-  const k = roundKey(ctx);
+function mountPlace(ctx, box, n) {
+  const sizes = FLEETS[n], k = roundKey(ctx);
   let dr = drafts.get(k);
   if (!dr) { dr = { ships: sizes.map(() => null), sel: 0, dir: 'h' }; drafts.set(k, dr); }
-  box.innerHTML = placeHTML(d, dr);
-  const again = () => mountPlace(ctx, box, d);
+  box.innerHTML = placeHTML(n, dr);
+  const again = () => mountPlace(ctx, box, n);
   const occ = new Map();
   dr.ships.forEach((s, j) => (cellsOf(s, sizes[j], n) || []).forEach(x => occ.set(x, j)));
   const nextFree = () => { const i = dr.ships.findIndex(s => !s); if (i >= 0) dr.sel = i; };
@@ -180,6 +195,86 @@ function mountPlace(ctx, box, d) {
   });
 }
 
+function shortStatus(ctx, m) {
+  const p = listOf(m.p);
+  if (m.done) return m.winner >= 0 ? `${ctx.name(p[m.winner])} won` : 'stopped';
+  if (m.stage !== 'fire') return 'placing ships';
+  return `${ctx.name(p[m.turn || 0])} to fire`;
+}
+
+function matchHTML(ctx, d, m, i, live) {
+  const n = sizeOf(d), sizes = FLEETS[n], p = listOf(m.p), me = p.indexOf(ctx.uid), shots = shotsOf(m, n);
+
+  if (!live) {
+    const fleets = listOf(ctx.result?.fleets?.[i]);
+    const w = typeof m.winner === 'number' ? m.winner : -1;
+    const head = w >= 0 ? `<p class="commentary">🏆 ${esc(ctx.name(p[w]))} wins${m.forfeit ? ' (the other player left)' : ''}! +3</p>` : '<p class="commentary">This battle was stopped early.</p>';
+    return `${chipsHTML(ctx, m, n, -1)}${head}
+      <div class="bs-boards">${p.map((id, k) => `<div class="bs-board"><h4>${esc(ctx.name(id))}'s fleet</h4>${ownGrid(n, decode(fleets[k], n, sizes), sizes, shots[k])}</div>`).join('')}</div>`;
+  }
+
+  if (m.stage !== 'fire') {
+    const placed = listOf(m.placed);
+    const status = `<p class="tiny muted center">${p.map((id, k) => `${esc(ctx.name(id))}: ${placed[k] ? '✅ ready' : '⏳ placing'}`).join(' · ')}</p>`;
+    const clock = d.placeEndsAt ? `<p class="tiny muted center">Fleets still unplaced are placed at random in <span data-bs-until="${d.placeEndsAt}"></span>s</p>` : '';
+    if (me < 0) return `${chipsHTML(ctx, m, n, -1)}${ctx.kit.waiting(`${ctx.kit.names(ctx, p)} are hiding their ships…`)}${status}${clock}`;
+    const fleet = myFleet(ctx);
+    if (fleet) {
+      return `${chipsHTML(ctx, m, n, -1)}<div class="locked-in">⚓ Fleet ready! Waiting for ${esc(ctx.name(p[1 - me]))}…</div>
+        <div class="bs-board"><h4>⚓ Your fleet</h4>${ownGrid(n, decode(fleet, n, sizes), sizes, '.'.repeat(n * n))}</div>${status}${clock}`;
+    }
+    return `${chipsHTML(ctx, m, n, -1)}<div data-bs-place-box></div>${status}${clock}`;
+  }
+
+  const t = m.turn || 0;
+  const pend = pending.get(`${roundKey(ctx)}:${i}`);
+  const busy = !!pend && pend.n === m.shotNo && Date.now() - pend.at < 5000;
+  const wait = Number(ctx.options.turnTime) || 0;
+  const timer = wait && !m.done ? `<p class="tiny muted center">Auto-fire in <span data-bs-until="${(m.turnAt || 0) + wait * 1000}"></span>s</p>` : '';
+  const head = `${chipsHTML(ctx, m, n, m.done ? -1 : t)}${lastHTML(ctx, m, n)}`;
+
+  if (me >= 0) {
+    const myTurn = t === me && !m.done && !busy;
+    const status = m.done ? (m.winner === me ? '🏆 You sank their whole fleet!' : `${esc(ctx.name(p[m.winner]))} won this battle.`)
+      : t === me ? (busy ? 'Firing…' : '🎯 Your turn! Tap a square in the enemy waters.') : `${esc(ctx.name(p[t]))} is taking aim…`;
+    return `${head}<p class="commentary">${status}</p>${timer}
+      <div class="bs-boards">
+        <div class="bs-board"><h4>🎯 ${esc(ctx.name(p[1 - me]))}'s waters</h4>${enemyGrid(n, shots[1 - me], myTurn)}</div>
+        <div class="bs-board"><h4>⚓ Your fleet</h4>${ownGrid(n, decode(myFleet(ctx), n, sizes), sizes, shots[me])}</div>
+      </div>`;
+  }
+  const status = m.done ? `🏆 ${esc(ctx.name(p[m.winner]))} won this battle.` : `${esc(ctx.name(p[t]))} is taking aim…`;
+  return `${head}<p class="commentary">${status}</p>${timer}
+    <div class="bs-boards">${p.map((id, k) => `<div class="bs-board"><h4>${esc(ctx.name(id))}'s waters</h4>${enemyGrid(n, shots[k], false)}</div>`).join('')}</div>`;
+}
+
+function viewOf(ctx, ms, mine) {
+  if (watching && watching.key === roundKey(ctx) && ms[watching.i]) return watching.i;
+  if (mine >= 0) return mine;
+  return Math.max(0, ms.findIndex(m => !m.done));
+}
+
+function viewHTML(ctx, d, live) {
+  const ms = matchesOf(d);
+  const mine = ms.findIndex(m => listOf(m.p).includes(ctx.uid));
+  const view = viewOf(ctx, ms, mine);
+  const tabs = ms.length > 1 ? `<div class="mb-tabs">${ms.map((m, i) => `
+    <button type="button" class="mb-tab ${i === view ? 'on' : ''}" data-mb-watch="${i}">${i === mine ? '⭐ ' : ''}Battle ${i + 1}
+      <small>${esc(listOf(m.p).map(id => (id === ctx.uid ? 'You' : ctx.name(id))).join(' v '))} · ${esc(shortStatus(ctx, m))}</small></button>`).join('')}</div>` : '';
+  const note = live && mine < 0
+    ? `<p class="tiny muted center">${ms.length > 1 ? "You're sitting out this round. Tap a battle to watch it." : "You're watching this battle."}</p>` : '';
+  return `${tabs}${note}${ms.map((m, i) => `<section data-mb-view="${i}" ${i === view ? '' : 'hidden'}>${matchHTML(ctx, d, m, i, live)}</section>`).join('')}`;
+}
+
+function bindWatch(ctx, el) {
+  el.querySelectorAll('[data-mb-watch]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.mbWatch);
+    watching = { key: roundKey(ctx), i };
+    el.querySelectorAll('[data-mb-watch]').forEach(x => x.classList.toggle('on', x === b));
+    el.querySelectorAll('[data-mb-view]').forEach(s => { s.hidden = Number(s.dataset.mbView) !== i; });
+  }));
+}
+
 export default {
   id: 'battleship',
   title: 'Battleship',
@@ -187,7 +282,7 @@ export default {
   short: 'Hide your fleet, then hunt down your friend\'s ships one shot at a time.',
   description: 'The classic naval battle. Secretly place your ships, then take turns firing at your opponent\'s grid. Sink their whole fleet to win.',
   category: 'Board',
-  players: '2',
+  players: '2+',
   minPlayers: 2,
   duration: '10–20 min',
   accent: '#0369a1',
@@ -196,154 +291,136 @@ export default {
     'Each player secretly places five ships on their own grid. Pick a ship, tap where it starts, rotate it, or tap Shuffle.',
     'Players take turns firing at a square on the other player\'s grid: 🌊 miss, 💥 hit, 🔥 sunk.',
     'Sink every ship in the enemy fleet to win (+3).',
-    'With more than two players, each round is a new match (1 v 2, 2 v 3…) and everyone else watches.',
+    'With more than two players, everyone battles at once in pairs (pairs change every round), or one battle plays while the rest watch. The host chooses.',
     'Ships not placed in time are placed at random. A player who runs out of time to fire gets a random shot.'
   ],
   content: [],
   defaultRounds: 2,
   progressLabel: 'fired',
   options: [
+    { key: 'boards', label: 'With more than two players', type: 'select', default: 'all', choices: [['all', 'Everyone battles at once (one battle per pair)'], ['one', 'One battle at a time, the rest watch']], help: 'Everyone battles at once: pairs change every round, so everyone meets everyone. With an odd number of players, one player sits out each round.' },
     { key: 'grid', label: 'Grid', type: 'select', default: 8, choices: [[8, '8 × 8 (quick)'], [10, '10 × 10 (classic)']] },
     { key: 'placeTime', label: 'Time to place ships', type: 'select', default: 120, choices: [[0, 'No limit'], [60, '1 minute'], [120, '2 minutes'], [180, '3 minutes']] },
     { key: 'turnTime', label: 'Time per shot', type: 'select', default: 30, choices: [[0, 'No limit'], [15, '15 seconds'], [30, '30 seconds'], [60, '60 seconds']] }
   ],
 
   makeRound(ctx) {
-    const ids = ctx.players.map(p => p.id), cnt = ids.length;
-    if (cnt < 2) return null;
+    const pairs = pairUp(ctx.players.map(p => p.id), ctx.round, ctx.options.boards === 'one' ? 'one' : 'all');
+    if (!pairs.length) return null;
     const n = Number(ctx.options.grid) === 10 ? 10 : 8;
     const pt = Number(ctx.options.placeTime) || 0;
     const now = ctx.now();
     return {
       data: {
-        p: [ids[(ctx.round - 1) % cnt], ids[ctx.round % cnt]], n, stage: 'place', placed: [false, false],
-        placeEndsAt: pt ? now + pt * 1000 : 0, turn: 0, shotNo: 0, turnAt: now,
-        shots: ['.'.repeat(n * n), '.'.repeat(n * n)], sunk: [0, 0]
+        n,
+        placeEndsAt: pt ? now + pt * 1000 : 0,
+        matches: pairs.map(p => ({
+          p, stage: 'place', placed: [false, false], turn: 0, shotNo: 0, turnAt: now,
+          shots: ['.'.repeat(n * n), '.'.repeat(n * n)], sunk: [0, 0]
+        }))
       },
       secret: null,
       hostOnly: { round: ctx.round }
     };
   },
 
-  // HOST, every second: collect both fleets, then apply shots and check for sunk ships.
+  // HOST, every second: collect each pair's fleets, then apply shots and check for sunk ships.
   async hostTick(ctx) {
-    const d = ctx.data, p = listOf(d.p);
-    if (p.length < 2 || d.done) return null;
-    const now = ctx.now(), key = roundKey(ctx), n = sizeOf(d), sizes = FLEETS[n];
-    const here = new Set(ctx.allPlayers.map(x => x.id));
-    if (!here.has(p[0]) || !here.has(p[1])) {
-      const w = here.has(p[0]) ? 0 : here.has(p[1]) ? 1 : -1;
-      return { done: true, doneAt: now, winner: w, forfeit: true };
-    }
+    const d = ctx.data, ms = matchesOf(d);
+    if (!ms.length) return null;
     const h = ctx.hostData || {};
     if (h.round !== ctx.round) return null;
+    const now = ctx.now(), key = roundKey(ctx), n = sizeOf(d), sizes = FLEETS[n];
+    const wait = Number(ctx.options.turnTime) || 0;
+    const here = new Set(ctx.allPlayers.map(x => x.id));
+    const upd = {};
+    const set = (i, o) => Object.entries(o).forEach(([k, v]) => { upd[`game/data/matches/${i}/${k}`] = v; });
 
-    if (d.stage === 'place') {
-      const fleets = p.map(id => { const g = ctx.guesses?.[id]?.v; return typeof g === 'string' ? decode(g, n, sizes) : null; });
-      const placed = fleets.map(Boolean);
-      const timeUp = d.placeEndsAt && now >= d.placeEndsAt;
-      if (!(placed[0] && placed[1]) && !timeUp) {
-        const was = listOf(d.placed);
-        return placed[0] !== !!was[0] || placed[1] !== !!was[1] ? { placed } : null;
+    ms.forEach((m, i) => {
+      if (!m || m.done) return;
+      const p = listOf(m.p);
+      if (p.length < 2) return;
+      if (!here.has(p[0]) || !here.has(p[1])) {
+        set(i, { done: true, doneAt: now, winner: here.has(p[0]) ? 0 : here.has(p[1]) ? 1 : -1, forfeit: true });
+        return;
       }
-      if (started.has(key)) return null;
-      started.add(key);
-      const enc = fleets.map(f => encode(f || randomFleet(sizes, n)));
-      await db.update(ctx.session.path(), {
-        'hostOnly/fleets': enc,
-        [`secret/${p[0]}`]: { fleet: enc[0] },
-        [`secret/${p[1]}`]: { fleet: enc[1] },
-        'game/data/stage': 'fire',
-        'game/data/placed': [true, true],
-        'game/data/turnAt': now
-      });
-      return null;
-    }
 
-    if (d.stage !== 'fire') return null;
-    const fleets = listOf(h.fleets);
-    if (fleets.length < 2) return null;
-    const t = d.turn || 0, def = 1 - t;
-    const shots = shotsOf(d), board = shots[def];
-    const mv = parseShot(ctx.votes[p[t]]);
-    let cell = null;
-    if (mv && mv.n === d.shotNo && mv.x < n * n && board[mv.x] === '.') cell = mv.x;
-    else {
-      const wait = Number(ctx.options.turnTime) || 0;
-      if (wait && now - (d.turnAt || 0) > wait * 1000) {
-        const free = [...board].map((ch, i) => (ch === '.' ? i : -1)).filter(i => i >= 0);
+      if (m.stage !== 'fire') {
+        const fleets = p.map(id => { const g = ctx.guesses?.[id]?.v; return typeof g === 'string' ? decode(g, n, sizes) : null; });
+        const placed = fleets.map(Boolean);
+        const timeUp = d.placeEndsAt && now >= d.placeEndsAt;
+        if (!(placed[0] && placed[1]) && !timeUp) {
+          const was = listOf(m.placed);
+          if (placed[0] !== !!was[0] || placed[1] !== !!was[1]) set(i, { placed });
+          return;
+        }
+        const sk = `${key}:${i}`;
+        if (started.has(sk)) return;
+        started.add(sk);
+        const enc = fleets.map(f => encode(f || randomFleet(sizes, n)));
+        upd[`hostOnly/fleets/${i}`] = enc;
+        upd[`secret/${p[0]}`] = { fleet: enc[0] };
+        upd[`secret/${p[1]}`] = { fleet: enc[1] };
+        set(i, { stage: 'fire', placed: [true, true], turnAt: now });
+        return;
+      }
+
+      const fleets = listOf(h.fleets?.[i]);
+      if (fleets.length < 2) return;
+      const t = m.turn || 0, def = 1 - t;
+      const board = shotsOf(m, n)[def];
+      const mv = parseShot(ctx.votes[p[t]]);
+      let cell = null;
+      if (mv && mv.n === m.shotNo && mv.x < n * n && board[mv.x] === '.') cell = mv.x;
+      else if (wait && now - (m.turnAt || 0) > wait * 1000) {
+        const free = [...board].map((ch, x) => (ch === '.' ? x : -1)).filter(x => x >= 0);
         if (free.length) cell = free[randInt(free.length)];
       }
-    }
-    if (cell == null) return null;
-    const k = `${key}:${d.shotNo}`;
-    if (applied.has(k)) return null;
-    applied.add(k);
+      if (cell == null) return;
+      const k = `${key}:${i}:${m.shotNo}`;
+      if (applied.has(k)) return;
+      applied.add(k);
 
-    const ships = decode(fleets[def], n, sizes) || [];
-    const shipCells = ships.map((s, j) => cellsOf(s, sizes[j], n) || []);
-    const hit = shipCells.findIndex(cs => cs.includes(cell));
-    let nb = board, res = 'miss';
-    if (hit < 0) nb = setAt(nb, cell, 'o');
-    else {
-      nb = setAt(nb, cell, 'x');
-      res = 'hit';
-      if (shipCells[hit].every(i => nb[i] === 'x' || nb[i] === 's')) {
-        shipCells[hit].forEach(i => { nb = setAt(nb, i, 's'); });
-        res = 'sunk';
+      const ships = decode(fleets[def], n, sizes) || [];
+      const shipCells = ships.map((s, j) => cellsOf(s, sizes[j], n) || []);
+      const hit = shipCells.findIndex(cs => cs.includes(cell));
+      let nb = board, res = 'miss';
+      if (hit < 0) nb = setAt(nb, cell, 'o');
+      else {
+        nb = setAt(nb, cell, 'x');
+        res = 'hit';
+        if (shipCells[hit].every(x => nb[x] === 'x' || nb[x] === 's')) {
+          shipCells[hit].forEach(x => { nb = setAt(nb, x, 's'); });
+          res = 'sunk';
+        }
       }
-    }
-    const left = shipCells.flat().filter(i => nb[i] !== 'x' && nb[i] !== 's').length;
-    const patch = { [`shots/${def}`]: nb, shotNo: d.shotNo + 1, last: { by: t, cell, res, ship: hit }, turn: def, turnAt: now };
-    if (res === 'sunk') patch[`sunk/${def}`] = (Number(d.sunk?.[def]) || 0) + 1;
-    if (!left) Object.assign(patch, { done: true, doneAt: now, winner: t });
-    return patch;
+      const left = shipCells.flat().filter(x => nb[x] !== 'x' && nb[x] !== 's').length;
+      const out = { [`shots/${def}`]: nb, shotNo: m.shotNo + 1, last: { by: t, cell, res, ship: hit }, turn: def, turnAt: now };
+      if (res === 'sunk') out[`sunk/${def}`] = (Number(m.sunk?.[def]) || 0) + 1;
+      if (!left) Object.assign(out, { done: true, doneAt: now, winner: t });
+      set(i, out);
+    });
+
+    if (Object.keys(upd).length) await db.update(ctx.session.path(), upd);
+    return null;
   },
 
   eligible: () => [],
-  ready: ctx => !!ctx.data.done && ctx.now() - (ctx.data.doneAt || 0) > 3000,
+  ready(ctx) {
+    const ms = matchesOf(ctx.data);
+    if (!ms.length || !ms.every(m => m && m.done)) return false;
+    return ctx.now() - Math.max(...ms.map(m => m.doneAt || 0)) > 3000;
+  },
 
   renderPlay(ctx) {
-    const d = ctx.data, p = listOf(d.p);
-    if (p.length < 2) return ctx.kit.waiting('Setting up the battle…');
-    const n = sizeOf(d), sizes = FLEETS[n], me = p.indexOf(ctx.uid);
-
-    if (d.stage !== 'fire') {
-      const placed = listOf(d.placed);
-      const status = `<p class="tiny muted center">${p.map((id, i) => `${esc(ctx.name(id))}: ${placed[i] ? '✅ ready' : '⏳ placing'}`).join(' · ')}</p>`;
-      const clock = d.placeEndsAt ? `<p class="tiny muted center">Fleets still unplaced are placed at random in <span data-bs-until="${d.placeEndsAt}"></span>s</p>` : '';
-      if (me < 0) return `${chipsHTML(ctx, d, -1)}${ctx.kit.waiting(`${ctx.kit.names(ctx, p)} are hiding their ships…`)}${status}${clock}`;
-      const fleet = myFleet(ctx);
-      if (fleet) {
-        return `${chipsHTML(ctx, d, -1)}<div class="locked-in">⚓ Fleet ready! Waiting for ${esc(ctx.name(p[1 - me]))}…</div>
-          <div class="bs-board"><h4>⚓ Your fleet</h4>${ownGrid(n, decode(fleet, n, sizes), sizes, '.'.repeat(n * n))}</div>${status}${clock}`;
-      }
-      return `${chipsHTML(ctx, d, -1)}<div data-bs-place-box></div>${status}${clock}`;
-    }
-
-    const t = d.turn || 0, shots = shotsOf(d);
-    const pend = pending.get(roundKey(ctx));
-    const busy = !!pend && pend.n === d.shotNo && Date.now() - pend.at < 5000;
-    const wait = Number(ctx.options.turnTime) || 0;
-    const timer = wait && !d.done ? `<p class="tiny muted center">Auto-fire in <span data-bs-until="${(d.turnAt || 0) + wait * 1000}"></span>s</p>` : '';
-    const head = `${chipsHTML(ctx, d, d.done ? -1 : t)}${lastHTML(ctx, d)}`;
-
-    if (me >= 0) {
-      const myTurn = t === me && !d.done && !busy;
-      const status = d.done ? 'The battle is over!' : t === me ? (busy ? 'Firing…' : '🎯 Your turn! Tap a square in the enemy waters.') : `${esc(ctx.name(p[t]))} is taking aim…`;
-      return `${head}<p class="commentary">${status}</p>${timer}
-        <div class="bs-boards">
-          <div class="bs-board"><h4>🎯 ${esc(ctx.name(p[1 - me]))}'s waters</h4>${enemyGrid(n, shots[1 - me], myTurn)}</div>
-          <div class="bs-board"><h4>⚓ Your fleet</h4>${ownGrid(n, decode(myFleet(ctx), n, sizes), sizes, shots[me])}</div>
-        </div>`;
-    }
-    return `${head}<p class="commentary">${esc(ctx.name(p[t]))} is taking aim… (you're watching this match)</p>${timer}
-      <div class="bs-boards">${p.map((id, i) => `<div class="bs-board"><h4>${esc(ctx.name(id))}'s waters</h4>${enemyGrid(n, shots[i], false)}</div>`).join('')}</div>`;
+    if (!matchesOf(ctx.data).length) return ctx.kit.waiting('Setting up the battles…');
+    return viewHTML(ctx, ctx.data, true);
   },
 
   bindPlay(ctx, el) {
     clearTimers();
-    const d = ctx.data;
+    const d = ctx.data, ms = matchesOf(d);
+    bindWatch(ctx, el);
     el.querySelectorAll('[data-bs-until]').forEach(s => {
       const at = Number(s.dataset.bsUntil);
       const tick = () => { s.textContent = Math.max(0, Math.ceil((at - ctx.now()) / 1000)); };
@@ -352,41 +429,46 @@ export default {
       timers.push(() => clearInterval(id));
     });
     const box = el.querySelector('[data-bs-place-box]');
-    if (box) mountPlace(ctx, box, d);
+    if (box) mountPlace(ctx, box, sizeOf(d));
     el.querySelectorAll('[data-bs-cell]').forEach(b => b.addEventListener('click', () => {
-      el.querySelectorAll('[data-bs-cell]').forEach(x => { x.disabled = true; });
+      const sec = b.closest('[data-mb-view]');
+      const i = Number(sec?.dataset.mbView || 0), m = ms[i];
+      if (!m) return;
+      sec.querySelectorAll('[data-bs-cell]').forEach(x => { x.disabled = true; });
       b.classList.add('aim');
-      pending.set(roundKey(ctx), { n: d.shotNo, at: Date.now() });
-      ctx.vote(`f${d.shotNo}:${b.dataset.bsCell}`);
+      pending.set(`${roundKey(ctx)}:${i}`, { n: m.shotNo, at: Date.now() });
+      ctx.vote(`f${m.shotNo}:${b.dataset.bsCell}`);
     }));
   },
 
   async reveal(ctx) {
-    const d = ctx.data, p = listOf(d.p), w = typeof d.winner === 'number' ? d.winner : -1;
+    const ms = matchesOf(ctx.data);
     const h = ctx.hostData?.round === ctx.round ? ctx.hostData : ((await db.get(ctx.session.path('hostOnly'))) || {});
-    const scores = {};
-    if (w >= 0 && p[w]) scores[p[w]] = 3;
-    return {
-      result: { w, forfeit: !!d.forfeit, fleets: listOf(h.fleets) },
-      scores,
-      votesCast: 0,
-      history: { emoji: '🚢', text: w >= 0 ? `${ctx.name(p[w])} sank ${ctx.name(p[1 - w])}'s fleet${d.forfeit ? ' (forfeit)' : ''}` : 'The battle was stopped early' }
-    };
+    const scores = {}, lines = [], fleets = [];
+    ms.forEach((m, i) => {
+      const p = listOf(m.p), w = typeof m.winner === 'number' ? m.winner : -1;
+      fleets.push(listOf(h.fleets?.[i]));
+      if (w >= 0 && p[w]) { scores[p[w]] = (scores[p[w]] || 0) + 3; lines.push(`${ctx.name(p[w])} sank ${ctx.name(p[1 - w])}'s fleet`); }
+      else lines.push(`${ctx.kit.names(ctx, p)}: stopped early`);
+    });
+    return { result: { fleets }, scores, votesCast: 0, history: { emoji: '🚢', text: lines.join(' · ') } };
   },
 
   renderReveal(ctx) {
-    const d = ctx.data, p = listOf(d.p), r = ctx.result || {}, n = sizeOf(d), sizes = FLEETS[n], shots = shotsOf(d);
-    const spot = r.w >= 0
-      ? `<div class="winner-spot pop">${avatarHTML(ctx.player(p[r.w]), 'xl')}<h2>${esc(ctx.name(p[r.w]))} wins the battle! +3</h2>${r.forfeit ? '<p class="muted">The other player left the room.</p>' : ''}</div>`
-      : '<p class="commentary">The battle was stopped early.</p>';
-    const fleets = r.fleets || [];
-    return `${spot}${chipsHTML(ctx, d, -1)}
-      <div class="bs-boards">${p.map((id, i) => `<div class="bs-board"><h4>${esc(ctx.name(id))}'s fleet</h4>${ownGrid(n, decode(fleets[i], n, sizes), sizes, shots[i])}</div>`).join('')}</div>`;
+    const ms = matchesOf(ctx.data);
+    const results = `<ul class="mb-results">${ms.map((m, i) => {
+      const p = listOf(m.p), w = typeof m.winner === 'number' ? m.winner : -1;
+      const text = w >= 0 ? `🏆 ${esc(ctx.name(p[w]))} sank ${esc(ctx.name(p[1 - w]))}'s fleet <b>+3</b>` : `${esc(ctx.kit.names(ctx, p))}: stopped early`;
+      return `<li>${ms.length > 1 ? `<span class="tiny muted">Battle ${i + 1}</span>` : ''}<span>${text}</span></li>`;
+    }).join('')}</ul>`;
+    return `${results}${viewHTML(ctx, ctx.data, false)}`;
   },
 
-  bindReveal(ctx) {
+  bindReveal(ctx, el) {
     clearTimers();
-    const p = listOf(ctx.data.p), r = ctx.result || {}, k = roundKey(ctx);
-    if (r.w >= 0 && p[r.w] === ctx.uid && !cheered.has(k)) { cheered.add(k); confetti(80); }
+    bindWatch(ctx, el);
+    const won = matchesOf(ctx.data).some(m => { const p = listOf(m.p); return m.winner >= 0 && p[m.winner] === ctx.uid; });
+    const k = roundKey(ctx);
+    if (won && !cheered.has(k)) { cheered.add(k); confetti(80); }
   }
 };

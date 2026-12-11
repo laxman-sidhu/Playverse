@@ -58,8 +58,8 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | 🔐 Code Breaker | Deduction | 2+ | Everyone cracks the same secret code on their own, with clues after every guess. | none needed |
 | 🔨 Auction | Party | 2+ | A live auction: raise the bid step by step to build the best team of cricketers, film stars, singers or superheroes. | `auctionPeople` |
 | 🔲 Dots & Boxes | Board | 2+ | Take turns drawing lines between dots; close a box to claim it and go again. | none needed |
-| 🔴 Connect Four | Board | 2 | Drop discs into a 7 × 6 grid; four in a row wins. | none needed |
-| 🚢 Battleship | Board | 2 | Hide your fleet, then take turns firing at the other player's grid. | none needed |
+| 🔴 Connect Four | Board | 2+ | Drop discs into a 7 × 6 grid; four in a row wins. | none needed |
+| 🚢 Battleship | Board | 2+ | Hide your fleet, then take turns firing at the other player's grid. | none needed |
 
 ### Scoring
 
@@ -137,7 +137,10 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
   - One round is one whole auction.
 - **Dots & Boxes.** Players take turns drawing one line. Closing the fourth side of a box claims it and gives another turn. The host picks the board size (3 × 3 up to 8 × 8 dots) and the time per turn; when time runs out, a random line is drawn.
 - **Connect Four and Battleship.**
-  - These are two-player games. With more people in the room, each round is a new match (1 v 2, 2 v 3, 3 v 1…) and everyone else watches.
+  - These are two-player games. With more people in the room, the host picks how they play:
+    - **Everyone at once (default):** one board per pair. Pairings change every round, so everyone meets everyone after N − 1 rounds (N rounds with an odd number of players). With an odd number, one player sits out each round and can watch any board.
+    - **One board at a time:** 1 v 2, then 2 v 3, and so on, while everyone else watches.
+  - Tabs above the board let anyone switch between boards to watch.
   - If a player leaves the room, the other player wins.
   - The host can set a time per move; a slow player gets a random move.
 - **Battleship.**

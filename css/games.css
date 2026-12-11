@@ -1003,3 +1003,16 @@ button.bs-cell[disabled] { cursor: default; transform: none; }
   .c4-board { gap: 2px; padding: 6px; }
   .c4-col { gap: 4px; padding: 2px; }
 }
+
+/* ── Update 16: several boards at once (Connect Four, Battleship) ── */
+.mb-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
+.mb-tab {
+  flex: 0 0 auto; display: grid; gap: 2px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer;
+}
+.mb-tab small { font-weight: 600; font-size: .75rem; color: var(--muted); white-space: nowrap; }
+.mb-tab.on { border-color: var(--accent); box-shadow: var(--glow), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+[data-mb-view] { display: grid; gap: 14px; }
+.mb-results { list-style: none; margin: 0 auto; padding: 0; width: 100%; max-width: 560px; display: grid; gap: 6px; }
+.mb-results li { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--soft); font-weight: 700; }
+.mb-results li b { color: var(--green); }
