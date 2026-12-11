@@ -893,3 +893,25 @@ button.kbc-opt:hover:not([disabled]) { transform: translateY(-2px); background: 
   .cb-slots b { width: 42px; height: 50px; font-size: 1.4rem; }
   .cb-digits span { width: 28px; height: 34px; }
 }
+
+/* ── Update 14: Auction live bidding ── */
+.au-price {
+  display: grid; justify-items: center; gap: 2px; margin-top: 4px;
+  padding: 10px 26px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow);
+}
+.au-price small { font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.au-price strong { font-size: clamp(1.9rem, 6.5vw, 2.8rem); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.au-price span { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.au-price.bump strong { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.au-going {
+  padding: 8px 20px; border-radius: 999px; color: #fff; font-weight: 900; font-size: 1.15rem;
+  background: linear-gradient(90deg, var(--orange), var(--pink)); box-shadow: var(--shadow);
+  animation: pulse 1s ease-in-out infinite;
+}
+.au-actions { display: grid; justify-items: center; gap: 10px; }
+.au-raise { min-width: min(100%, 300px); }
+.au-host { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.au-log { list-style: none; margin: 0 auto; padding: 0; width: 100%; max-width: 440px; display: grid; gap: 4px; }
+.au-log li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 12px; background: var(--soft); font-size: .9rem; }
+.au-log li:first-child { background: var(--ok-tint); }
+.au-log li em { font-style: normal; font-weight: 900; white-space: nowrap; }

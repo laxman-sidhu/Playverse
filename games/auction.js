@@ -1,17 +1,23 @@
-// Auction: everyone gets the same purse and bids in secret to build a team of real-life stars or heroes
-// (cricketers, actors, singers, footballers, superheroes…). One round is one complete auction.
-// Each lot: everyone who can still buy places one secret bid. The highest bid wins and is paid from that
-// player's purse; if two bids match, the earlier one wins. No bids means unsold.
+// Auction: a live, open auction. Everyone gets the same purse and bids to build a team of
+// real-life stars or heroes (cricketers, actors, singers, footballers, superheroes…). One round is one whole auction.
+// Each lot opens at its base price. Every bid raises the price by the host's bid step (e.g. +20).
+// Everyone sees the current price and who is leading. The host drops the hammer: "Going once… going twice… SOLD!".
+// A new bid during the countdown stops it. With no bids, the host marks the person unsold.
 // Final score: the total Rating of your team, plus 1 point for every 1% of your purse left unspent.
 // People come from the "auctionPeople" sheet tab. The host's browser runs every lot (hostTick).
 import { esc } from '../js/utils.js';
 import { avatarHTML, confetti, toast } from '../js/ui.js';
 
+const GOING_MS = 4500;    // "going once, going twice, last call" before the hammer falls
 const SOLD_MS = 4500;     // how long the "SOLD!" screen stays up
+const PENDING_MS = 4000;  // how long this tab shows "Bidding…" while a bid is on its way
 const MAX_POOL = 200;     // people loaded into one auction
-const closed = new Set(), opened = new Set(), cheered = new Set();   // HOST guards / this tab's celebrations
+const closed = new Set(), opened = new Set(), cheered = new Set();
+const accepted = new Map();   // HOST: highest bid already taken, per lot
+const pending = new Map();    // this tab: my bid waiting to show up
 let timers = [];
 let pickerOpen = false;
+let shownPrice = '';
 const clearTimers = () => { timers.forEach(stop => stop()); timers = []; };
 const roundKey = ctx => `${ctx.game.startedAt}:${ctx.round}`;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
@@ -45,11 +51,12 @@ const leftOf = (d, id) => (d.purse || 0) - spentOf(d, id);
 const isDone = (d, i) => !!(d.sold && d.sold[i]);
 const canBuy = (d, id, item) => !!item && teamOf(d, id).length < (d.size || 5) && leftOf(d, id) >= item.b;
 const ratingOf = team => team.reduce((s, x) => s + (Number(x.r) || 0), 0);
+const stepOf = d => Number(d.step) || 20;
 
-// A bid vote: "b<lot>:<amount>:<time>" or "p<lot>:0:<time>" for a pass.
+// A bid vote: "b<lot>:<amount>:<time>". Each new bid replaces the player's previous one.
 function parseBid(v) {
-  const m = /^([bp])(\d+):(\d+):(\d+)$/.exec(String(v || ''));
-  return m ? { pass: m[1] === 'p', lot: Number(m[2]), amt: m[1] === 'p' ? 0 : Number(m[3]), t: Number(m[4]) } : null;
+  const m = /^b(\d+):(\d+):(\d+)$/.exec(String(v || ''));
+  return m ? { lot: Number(m[1]), amt: Number(m[2]), t: Number(m[3]) } : null;
 }
 
 const hue = s => [...String(s)].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7) % 360;
@@ -59,58 +66,64 @@ function pic(item, size = '') {
     ? `<img src="${esc(item.img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
 }
 
+function logHTML(ctx, log, max = 6) {
+  const list = listOf(log).slice(-max).reverse();
+  if (!list.length) return '';
+  return `<ul class="au-log">${list.map(x => `<li>${avatarHTML(ctx.player(x.by), 'sm')}<span class="au-name">${esc(ctx.name(x.by))}</span><em>🪙 ${x.amt}</em></li>`).join('')}</ul>`;
+}
+
 function lotHTML(ctx, d, item) {
-  if (!item || !d.lot) return '';
-  const me = ctx.uid;
-  const mine = parseBid(ctx.myVote);
-  const myAct = mine && mine.lot === d.lotNo ? mine : null;
-  const eligibleN = ctx.players.filter(p => canBuy(d, p.id, item)).length;
-  const inN = listOf(d.lot.in).length;
+  const lot = d.lot;
+  if (!item || !lot) return '';
+  const me = ctx.uid, cur = lot.cur || null, step = stepOf(d);
+  const next = cur ? cur.amt + step : item.b;
+  const lead = !!cur && cur.by === me;
+  const left = leftOf(d, me);
+  const p = pending.get(`${roundKey(ctx)}:${d.lotNo}`);
+  const sending = !!p && p.amt > (cur ? cur.amt : 0) && Date.now() - p.at < PENDING_MS;
+
+  const price = `
+    <div class="au-price" data-au-price="${d.lotNo}:${cur ? cur.amt : 0}">
+      <small>${cur ? 'Current bid' : 'Opening bid'}</small>
+      <strong>🪙 ${cur ? cur.amt : item.b}</strong>
+      <span>${cur ? `${avatarHTML(ctx.player(cur.by), 'sm')} ${esc(cur.by === me ? 'You' : ctx.name(cur.by))}` : 'No bids yet'}</span>
+    </div>`;
+  const going = lot.going ? `<div class="au-going" data-au-going="${lot.going}" data-au-has="${cur ? 1 : 0}">🔨 Going once…</div>` : '';
+
   let action;
-  if (myAct) {
-    action = `<div class="locked-in">${myAct.pass ? '🙅 You passed on this one.' : `🔒 Your secret bid: <strong>${myAct.amt} 🪙</strong>`}</div>`;
-  } else if (teamOf(d, me).length >= d.size) {
-    action = '<p class="center muted">✅ Your team is full. Sit back and enjoy the bidding war!</p>';
-  } else if (leftOf(d, me) < item.b) {
-    action = `<p class="center muted">💸 Not enough coins for this one (base price ${item.b}).</p>`;
-  } else {
-    const max = leftOf(d, me), base = item.b;
-    const quick = [...new Set([base, base + Math.max(5, Math.round(base * 0.25)), base * 2, max])]
-      .filter(v => v >= base && v <= max).sort((a, b) => a - b);
-    action = `
-      <form class="au-bid" data-au-bid novalidate>
-        <div class="au-bid-row">
-          <input type="number" name="bid${d.lotNo}" min="${base}" max="${max}" step="1" inputmode="numeric" placeholder="Your bid (${base}–${max})" aria-label="Your bid">
-          <button class="btn btn-primary">🔨 Bid</button>
-        </div>
-        <div class="au-quick">${quick.map(v => `<button type="button" class="btn btn-ghost btn-sm" data-au-amt="${v}">${v === max ? `All in · ${v}` : v}</button>`).join('')}
-          <button type="button" class="btn btn-ghost btn-sm" data-au-pass>🙅 Pass</button></div>
-        <p class="form-error center" data-au-err></p>
-        <p class="tiny muted center">One secret bid per lot. The highest bid wins; if two bids match, the earlier one wins.</p>
-      </form>`;
-  }
+  if (teamOf(d, me).length >= d.size) action = '<p class="center muted">✅ Your team is full. Enjoy the bidding war!</p>';
+  else if (lead) action = '<div class="locked-in">🙋 You\'re the highest bidder!</div>';
+  else if (next > left) action = `<p class="center muted">💸 The next bid is ${next}, and you have ${left} coins left.</p>`;
+  else if (sending) action = '<button type="button" class="btn btn-primary btn-xl au-raise" disabled>Bidding…</button>';
+  else action = `<button type="button" class="btn btn-primary btn-xl au-raise" data-au-raise="${next}">✋ ${cur ? `+${step} · Bid ${next}` : `Open at ${next}`} 🪙</button>`;
+
+  const host = ctx.isHost
+    ? `<div class="au-host">${cur
+        ? `<button type="button" class="btn btn-accent" data-au-hammer ${lot.going ? 'disabled' : ''}>🔨 Going once, twice… SOLD</button>`
+        : '<button type="button" class="btn btn-ghost" data-au-unsold>⏭ No bids: unsold</button>'}</div>`
+    : '';
+
   return `
     <div class="au-lot pop">
       ${pic(item, 'xl')}
       <h2>${esc(item.n)}</h2>
       <div class="au-stats">${item.role ? `<span>${esc(item.role)}</span>` : ''}${item.cat ? `<span>${esc(item.cat)}</span>` : ''}<span>⭐ ${item.r}</span><span>Base 🪙 ${item.b}</span></div>
-      <p class="au-clock">⏱ <b data-au-until="${d.lot.endsAt}"></b>s · ${inN}/${eligibleN} in</p>
+      ${price}
+      ${going}
     </div>
-    ${action}`;
+    <div class="au-actions">${action}${host}</div>
+    ${logHTML(ctx, lot.log)}
+    <p class="tiny muted center">Each bid raises the price by ${step}. The host drops the hammer when the bidding slows down.</p>`;
 }
 
 function soldHTML(ctx, d, item) {
   const L = d.last || {};
   if (!item) return '';
-  const bids = Object.entries(L.bids || {}).sort((a, b) => b[1] - a[1]);
   const head = L.w
     ? `<div class="au-lot sold pop">${pic(item, 'xl')}<h2>SOLD! 🔨</h2>
          <p><strong>${esc(item.n)}</strong> goes to <strong>${esc(ctx.name(L.w))}</strong> for <strong>${L.amt} 🪙</strong></p></div>`
     : `<div class="au-lot unsold pop">${pic(item, 'xl')}<h2>Unsold</h2><p class="muted">Nobody bid on ${esc(item.n)}.</p></div>`;
-  const list = bids.length
-    ? `<ul class="au-bids">${bids.map(([id, a]) => `<li class="${id === L.w ? 'win' : ''}">${avatarHTML(ctx.player(id), 'sm')}<span class="au-name">${esc(ctx.name(id))}</span><em>${a < 0 ? 'passed' : `${a} 🪙`}</em></li>`).join('')}</ul>`
-    : '';
-  return head + list;
+  return head + logHTML(ctx, L.log, 8);
 }
 
 function pickerHTML(d, pool) {
@@ -148,8 +161,8 @@ export default {
   id: 'auction',
   title: 'Auction',
   emoji: '🔨',
-  short: 'Same purse, secret bids. Build the best team of cricketers, film stars or superheroes!',
-  description: 'Everyone gets the same purse of coins. Stars and heroes come up one at a time and everyone bids in secret. Spend wisely: the strongest team wins.',
+  short: 'A live auction for cricketers, film stars and superheroes. Raise the bid, beat your friends, build the best team!',
+  description: 'Everyone gets the same purse. Stars and heroes go under the hammer one at a time and everyone bids live, step by step. Spend wisely: the strongest team wins.',
   category: 'Party',
   players: '2+',
   minPlayers: 2,
@@ -157,10 +170,10 @@ export default {
   accent: '#c2410c',
   featured: true,
   rules: [
-    'Everyone starts with the same purse of coins. The host picks the purse, the team size and the categories (only Cricketers makes it a cricket auction).',
-    'One person comes up at a time, with their picture, role, rating and base price. Everyone who can still buy places one secret bid, at least the base price.',
-    'The highest bid wins and pays from their purse. If two bids match, the earlier one wins. If nobody bids, the person goes unsold.',
-    'Every team is shown to everyone as the auction goes on. People come up at random, but the host can queue anyone to come up next.',
+    'Everyone starts with the same purse. The host picks the purse, the team size, the bid step and the categories (only Cricketers makes it a cricket auction).',
+    'One person comes up at a time, with their picture, role, rating and base price. The first bid is the base price.',
+    'Tap to bid: every bid raises the price by the bid step (for example +20). Everyone sees the current price and who is leading.',
+    'The host drops the hammer: "Going once… going twice… SOLD!". A new bid stops the countdown. If nobody bids, the person goes unsold.',
     'Final score: the total Rating of your team, plus 1 point for every 1% of your purse you didn\'t spend.'
   ],
   content: ['auctionPeople'],
@@ -170,7 +183,7 @@ export default {
   options: [
     { key: 'teamSize', label: 'People per team', type: 'number', default: 5, min: 1, max: 25, help: 'For example 11 for a cricket team.' },
     { key: 'purse', label: 'Purse (coins each)', type: 'number', default: 1000, min: 100, max: 100000 },
-    { key: 'bidTime', label: 'Time to bid', type: 'select', default: 20, choices: [[15, '15 seconds'], [20, '20 seconds'], [30, '30 seconds'], [45, '45 seconds']] },
+    { key: 'step', label: 'Each bid raises the price by', type: 'select', default: 20, choices: [[5, '+5'], [10, '+10'], [20, '+20'], [50, '+50'], [100, '+100']] },
     { key: 'order', label: 'Who comes up next', type: 'select', default: 'random', choices: [['random', 'Random (the host can still queue someone)'], ['host', 'The host picks every lot']] }
   ],
 
@@ -185,7 +198,7 @@ export default {
         pool,
         size: clamp(num(ctx.options.teamSize, 5), 1, 25),
         purse: clamp(num(ctx.options.purse, 1000), 100, 100000),
-        bidTime: [15, 20, 30, 45].includes(Number(ctx.options.bidTime)) ? Number(ctx.options.bidTime) : 20,
+        step: [5, 10, 20, 50, 100].includes(Number(ctx.options.step)) ? Number(ctx.options.step) : 20,
         order: ctx.options.order === 'host' ? 'host' : 'random',
         lotNo: 0,
         stage: 'next',
@@ -194,7 +207,7 @@ export default {
     };
   },
 
-  // HOST, every second: open the next lot, collect the secret bids and close the lot.
+  // HOST, every second: take the highest new bid, run the hammer countdown and open the next lot.
   hostTick(ctx) {
     const d = ctx.data, pool = poolOf(d);
     if (!pool.length || d.done) return null;
@@ -202,32 +215,36 @@ export default {
     const ids = ctx.players.map(p => p.id);
 
     if (d.stage === 'bid' && d.lot) {
-      const item = pool[d.lot.i];
-      const eligible = ids.filter(id => canBuy(d, id, item));
-      const acts = {};
-      for (const id of eligible) {
+      const lot = d.lot, item = pool[lot.i];
+      const lk = `${key}:${d.lotNo}`;
+      const taken = accepted.get(lk);
+      const cur = lot.cur && (!taken || lot.cur.amt >= taken.amt) ? lot.cur : (taken || lot.cur || null);
+
+      let best = null;
+      for (const id of ids) {
+        if (teamOf(d, id).length >= d.size) continue;
         const b = parseBid(ctx.votes[id]);
-        if (b && b.lot === d.lotNo) acts[id] = b;
+        if (!b || b.lot !== d.lotNo || b.amt > leftOf(d, id)) continue;
+        if (cur ? b.amt <= cur.amt : b.amt < item.b) continue;
+        if (!best || b.amt > best.amt || (b.amt === best.amt && b.t < best.t)) best = { by: id, amt: b.amt, t: b.t };
       }
-      const everyone = eligible.every(id => acts[id]);
-      if (eligible.length && !everyone && now < d.lot.endsAt) {
-        const acted = Object.keys(acts).sort().join(',');
-        return acted !== listOf(d.lot.in).slice().sort().join(',') ? { 'lot/in': Object.keys(acts) } : null;
+      if (best) {
+        accepted.set(lk, best);
+        const log = listOf(lot.log);
+        if (!log.length || log[log.length - 1].amt !== best.amt) log.push({ by: best.by, amt: best.amt });
+        return { 'lot/cur': best, 'lot/log': log.slice(-12), 'lot/going': null };
       }
-      const ck = `${key}:${d.lotNo}`;
-      if (closed.has(ck)) return null;
-      closed.add(ck);
-      const bids = Object.entries(acts)
-        .filter(([id, b]) => !b.pass && b.amt >= item.b && b.amt <= leftOf(d, id))
-        .sort((a, b) => b[1].amt - a[1].amt || a[1].t - b[1].t);
-      const last = { i: d.lot.i, lot: d.lotNo, bids: Object.fromEntries(Object.entries(acts).map(([id, b]) => [id, b.pass ? -1 : b.amt])) };
-      const patch = { stage: 'sold', stageAt: now, lot: null, [`sold/${d.lot.i}`]: bids.length ? 1 : 2 };
-      if (bids.length) {
-        const [id, b] = bids[0];
-        last.w = id;
-        last.amt = b.amt;
-        patch[`teams/${id}`] = [...teamOf(d, id), { ...item, p: b.amt }];
-        patch[`spent/${id}`] = spentOf(d, id) + b.amt;
+
+      const closeNow = (lot.close === 'unsold' && !cur) || (lot.going && now >= lot.going);
+      if (!closeNow || closed.has(lk)) return null;
+      closed.add(lk);
+      const patch = { stage: 'sold', stageAt: now, lot: null, [`sold/${lot.i}`]: cur ? 1 : 2 };
+      const last = { i: lot.i, lot: d.lotNo, log: listOf(lot.log) };
+      if (cur) {
+        last.w = cur.by;
+        last.amt = cur.amt;
+        patch[`teams/${cur.by}`] = [...teamOf(d, cur.by), { ...item, p: cur.amt }];
+        patch[`spent/${cur.by}`] = spentOf(d, cur.by) + cur.amt;
       }
       patch.last = last;
       return patch;
@@ -244,7 +261,7 @@ export default {
     const lotNo = (d.lotNo || 0) + 1, ok = `${key}:${lotNo}`;
     if (opened.has(ok)) return null;
     opened.add(ok);
-    return { lotNo, lot: { i, at: now, endsAt: now + (d.bidTime || 20) * 1000 }, stage: 'bid', stageAt: now, nextPick: null };
+    return { lotNo, lot: { i, at: now }, stage: 'bid', stageAt: now, nextPick: null };
   },
 
   eligible: () => [],
@@ -271,44 +288,51 @@ export default {
     clearTimers();
     const d = ctx.data, pool = poolOf(d);
 
-    el.querySelectorAll('[data-au-until]').forEach(t => {
-      const at = Number(t.dataset.auUntil);
+    // Little bump when the price changes.
+    const price = el.querySelector('[data-au-price]');
+    if (price) {
+      const k = `${roundKey(ctx)}:${price.dataset.auPrice}`;
+      if (shownPrice && shownPrice !== k && shownPrice.startsWith(`${roundKey(ctx)}:${d.lotNo}:`)) price.classList.add('bump');
+      shownPrice = k;
+    }
+
+    // Going once… going twice… last call.
+    const going = el.querySelector('[data-au-going]');
+    if (going) {
+      const at = Number(going.dataset.auGoing), has = going.dataset.auHas === '1';
       const tick = () => {
-        const s = Math.max(0, Math.ceil((at - ctx.now()) / 1000));
-        t.textContent = s;
-        t.parentElement?.classList.toggle('urgent', s <= 5);
+        const r = at - ctx.now();
+        going.textContent = r > GOING_MS * 2 / 3 ? '🔨 Going once…' : r > GOING_MS / 3 ? '🔨 Going twice…' : r > 0 ? '🔨 Last call…' : (has ? '🔨 SOLD!' : '🔨 Unsold');
       };
       tick();
-      const id = setInterval(tick, 250);
+      const id = setInterval(tick, 200);
       timers.push(() => clearInterval(id));
-    });
+    }
 
     if (d.stage === 'sold' && d.last?.w === ctx.uid) {
       const k = `${roundKey(ctx)}:${d.last.lot}`;
       if (!cheered.has(k)) { cheered.add(k); confetti(40); }
     }
 
-    const form = el.querySelector('[data-au-bid]');
-    if (form && d.lot) {
-      const item = pool[d.lot.i];
-      const input = form.querySelector('input[type=number]');
-      const err = form.querySelector('[data-au-err]');
-      const max = leftOf(d, ctx.uid);
-      const send = (amt, pass) => {
-        form.querySelectorAll('button, input').forEach(x => { x.disabled = true; });
-        ctx.vote(`${pass ? 'p' : 'b'}${d.lotNo}:${pass ? 0 : amt}:${Math.round(ctx.now())}`);
-      };
-      form.addEventListener('submit', e => {
-        e.preventDefault();
-        const v = Math.round(Number(input.value));
-        if (!Number.isFinite(v) || v < item.b) { err.textContent = `Bid at least ${item.b}.`; return; }
-        if (v > max) { err.textContent = `You only have ${max} coins.`; return; }
-        send(v, false);
-      });
-      input.addEventListener('input', () => { err.textContent = ''; });
-      form.querySelectorAll('[data-au-amt]').forEach(b => b.addEventListener('click', () => { input.value = b.dataset.auAmt; input.focus(); }));
-      form.querySelector('[data-au-pass]')?.addEventListener('click', () => send(0, true));
-    }
+    const raise = el.querySelector('[data-au-raise]');
+    raise?.addEventListener('click', () => {
+      const amt = Number(raise.dataset.auRaise);
+      raise.disabled = true;
+      raise.textContent = 'Bidding…';
+      pending.set(`${roundKey(ctx)}:${d.lotNo}`, { amt, at: Date.now() });
+      ctx.vote(`b${d.lotNo}:${amt}:${Math.round(ctx.now())}`);
+      const id = setTimeout(() => { if (raise.isConnected && raise.textContent === 'Bidding…') { raise.disabled = false; raise.textContent = `✋ Bid ${amt} 🪙`; } }, PENDING_MS);
+      timers.push(() => clearTimeout(id));
+    });
+
+    el.querySelector('[data-au-hammer]')?.addEventListener('click', e => {
+      e.currentTarget.disabled = true;
+      ctx.patch({ 'lot/going': ctx.now() + GOING_MS });
+    });
+    el.querySelector('[data-au-unsold]')?.addEventListener('click', e => {
+      e.currentTarget.disabled = true;
+      ctx.patch({ 'lot/close': 'unsold' });
+    });
 
     const picker = el.querySelector('[data-au-picker]');
     if (picker) {

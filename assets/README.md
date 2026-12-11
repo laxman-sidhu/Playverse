@@ -56,7 +56,7 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | 📖 Build a Story | Party | 2+ | Players take turns adding one sentence each to a ridiculous group story. | `storyIdeas` (optional) |
 | 💰 Kaun Banega Crorepati? | Trivia | 2+ | A multiple-choice question appears and everyone races to pick the right answer. | `kbcQuestions` |
 | 🔐 Code Breaker | Deduction | 2+ | Everyone cracks the same secret code on their own, with clues after every guess. | none needed |
-| 🔨 Auction | Party | 2+ | Secret bids from the same purse to build the best team of cricketers, film stars, singers or superheroes. | `auctionPeople` |
+| 🔨 Auction | Party | 2+ | A live auction: raise the bid step by step to build the best team of cricketers, film stars, singers or superheroes. | `auctionPeople` |
 
 ### Scoring
 
@@ -124,9 +124,10 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
   - The host picks the code length, the number of wrong guesses allowed, whether digits can repeat and the time per code. Run out of guesses and you're out for that code.
 - **Auction.**
   - Everyone gets the same purse. People from the `auctionPeople` tab come up one at a time with their picture, role, rating and base price.
-  - Everyone who can still buy places one secret bid. The highest bid wins and pays; if two bids match, the earlier one wins. No bids means unsold.
+  - Live bidding: the first bid is the base price, and every bid raises the price by the bid step (for example +20). Everyone sees the current price and who is leading.
+  - The host taps 🔨 to start "going once, going twice…". A new bid stops the countdown; otherwise the person is sold to the highest bidder. With no bids, the host marks them unsold.
   - Every team is shown to everyone as the auction goes on.
-  - The host picks the team size, the purse, the bid time and the categories (only Cricketers makes it a cricket auction). People come up at random, but the host can queue anyone to come up next, or choose every lot.
+  - The host picks the team size, the purse, the bid step and the categories (only Cricketers makes it a cricket auction). People come up at random, but the host can queue anyone to come up next, or choose every lot.
   - One round is one whole auction.
 - **Impostor.** The impostor either knows only the category, or secretly gets a similar decoy word and may not realise they're the impostor. Five or more players can have two impostors.
 - **Truth or Dare.** The others vote between three prompts from the deck or "write our own". If "write our own" wins, the player answers every custom prompt.
