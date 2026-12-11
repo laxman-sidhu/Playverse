@@ -135,7 +135,7 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
   - Every team is shown to everyone as the auction goes on.
   - The host picks the team size, the purse, the bid step and the categories (only Cricketers makes it a cricket auction). People come up at random, but the host can queue anyone to come up next, or choose every lot.
   - One round is one whole auction.
-- **Dots & Boxes.** Players take turns drawing one line. Closing the fourth side of a box claims it and gives another turn. The host picks the board size (3 × 3 up to 8 × 8 dots) and the time per turn; when time runs out, a random line is drawn.
+- **Dots & Boxes.** Players take turns drawing one line. Closing the fourth side of a box claims it and gives another turn. The host picks the board size (any number from 2 to 30 boxes per side; big boards scroll). Each player's boxes show their own emoji, or a unique symbol when two players share an emoji, and the time per turn; when time runs out, a random line is drawn.
 - **Connect Four and Battleship.**
   - These are two-player games. With more people in the room, the host picks how they play:
     - **Everyone at once (default):** one board per pair. Pairings change every round, so everyone meets everyone after N − 1 rounds (N rounds with an odd number of players). With an odd number, one player sits out each round and can watch any board.
@@ -146,7 +146,7 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 - **Battleship.**
   - Each player places five ships: pick a ship, tap where it starts, rotate it, or tap Shuffle.
   - Fleets stay secret. Fleets not placed in time are placed at random.
-  - Players take turns firing; misses, hits and sunk ships are shown to everyone.
+  - Players take turns firing. A hit earns another shot; a miss passes the turn. A sunk ship is shown on the grid in its full shape.
   - Grid: 8 × 8 or 10 × 10.
 - **Impostor.** The impostor either knows only the category, or secretly gets a similar decoy word and may not realise they're the impostor. Five or more players can have two impostors.
 - **Truth or Dare.** The others vote between three prompts from the deck or "write our own". If "write our own" wins, the player answers every custom prompt.

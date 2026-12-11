@@ -34,6 +34,11 @@ function bindRetry(fn) { main().querySelector('[data-retry]')?.addEventListener(
 // Card photos are free to use under the Unsplash License.
 const photo = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&h=500&q=70`;
 const IMAGES = {
+  'code-breaker': photo('photo-1682637272584-4367fa649f74'),
+  'auction': photo('photo-1773047746914-1ddadcf5e3f8'),
+  'dots-boxes': photo('photo-1551198581-aec5c1556d7c'),
+  'connect-four': photo('photo-1610232826230-e5e6c6a1efef'),
+  'battleship': photo('photo-1717713355296-66797ec58049'),
   'most-likely': photo('photo-1517457373958-b7bdd4587205'),
   'funny-answer': photo('photo-1543807535-eceef0bc6599'),
   'wheel': photo('photo-1741286558037-c45175d5f7d7'),

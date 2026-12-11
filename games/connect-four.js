@@ -9,18 +9,17 @@ import { esc, randInt } from '../js/utils.js';
 import { avatarHTML, confetti } from '../js/ui.js';
 
 const COLS = 7, ROWS = 6, CELLS = COLS * ROWS;
-const COLORS = ['#ef4444', '#facc15'];
+const COLORS = ['#ef4444', '#eab308'];
 const NAMES = ['Red', 'Yellow'];
-const applied = new Set(), pending = new Map(), dropped = new Set(), cheered = new Set();
+const applied = new Set(), pending = new Map(), dropped = new Set(), cheered = new Set(), wasMine = new Map();
 let timers = [];
-let watching = null;   // the board this tab chose to watch
+let watching = null;
 const clearTimers = () => { timers.forEach(stop => stop()); timers = []; };
 const roundKey = ctx => `${ctx.game.startedAt}:${ctx.round}`;
 const listOf = v => (Array.isArray(v) ? v.filter(x => x != null) : Object.keys(v || {}).sort((a, b) => a - b).map(k => v[k]).filter(x => x != null));
 const matchesOf = d => (Array.isArray(d.matches) ? d.matches : Object.keys(d.matches || {}).sort((a, b) => a - b).map(k => d.matches[k]));
 const parseMove = v => { const m = /^m(\d+):(\d+)$/.exec(String(v || '')); return m ? { n: Number(m[1]), x: Number(m[2]) } : null; };
 
-// Pairs for a round. "all": round-robin (circle method), so everyone meets everyone; "one": a single rotating match.
 export function pairUp(ids, round, mode) {
   const n = ids.length;
   if (n < 2) return [];
@@ -58,10 +57,19 @@ function winLine(board, idx) {
 }
 const openCols = board => Array.from({ length: COLS }, (_, c) => c).filter(c => board[c] === '.');
 
+function turnBanner(ctx, id, verb, color) {
+  const mine = id === ctx.uid;
+  return `<div class="turn-live ${mine ? 'me' : ''}" style="--tc:${color}">
+    <span class="tl-av">${avatarHTML(ctx.player(id), 'sm')}</span>
+    <strong>${mine ? 'Your turn!' : `${esc(ctx.name(id))} is ${verb}`}</strong>
+    ${mine ? '<span class="tl-go">👇</span>' : '<span class="tl-dots"><i></i><i></i><i></i></span>'}
+  </div>`;
+}
+
 function boardHTML(m, clickable, anim) {
   const board = String(m.board || '.'.repeat(CELLS));
   const win = new Set(listOf(m.line).map(Number));
-  let html = '<div class="c4-board">';
+  let html = `<div class="c4-board ${clickable ? 'my-turn' : ''}">`;
   for (let c = 0; c < COLS; c++) {
     const full = board[c] !== '.';
     html += `<button type="button" class="c4-col" data-c4-col="${c}" ${clickable && !full ? '' : 'disabled'} aria-label="Column ${c + 1}">`;
@@ -90,15 +98,15 @@ function matchHTML(ctx, m, i, live) {
   const p = listOf(m.p), me = p.indexOf(ctx.uid), t = m.turn || 0;
   const pend = pending.get(`${roundKey(ctx)}:${i}`);
   const busy = !!pend && pend.n === m.moveNo && Date.now() - pend.at < 5000;
-  let status;
-  if (m.done) status = m.winner >= 0 ? `🎉 ${esc(ctx.name(p[m.winner]))} wins!${m.forfeit ? ' (the other player left)' : ''}` : "🤝 It's a draw!";
-  else if (!live) status = 'This match was stopped early.';
-  else if (me === t) status = busy ? 'Dropping…' : `Your turn! Tap a column to drop your ${NAMES[t].toLowerCase()} disc.`;
-  else status = `${esc(ctx.name(p[t]))} is thinking…`;
+  let head;
+  if (m.done) head = `<p class="commentary">${m.winner >= 0 ? `🎉 ${esc(ctx.name(p[m.winner]))} wins!${m.forfeit ? ' (the other player left)' : ''}` : "🤝 It's a draw!"}</p>`;
+  else if (!live) head = '<p class="commentary">This match was stopped early.</p>';
+  else head = turnBanner(ctx, p[t], 'choosing a column', COLORS[t]) +
+    (me === t ? `<p class="tiny muted center">${busy ? 'Dropping…' : `Tap a column to drop your ${NAMES[t].toLowerCase()} disc.`}</p>` : '');
   const wait = Number(ctx.options.turnTime) || 0;
   const timer = live && wait && !m.done ? `<p class="tiny muted center">Auto-move in <span data-c4-until="${(m.turnAt || 0) + wait * 1000}"></span>s</p>` : '';
   const anim = live && !dropped.has(`${roundKey(ctx)}:${i}:${m.moveNo}`);
-  return `${chipsHTML(ctx, p, m.done || !live ? -1 : t)}<p class="commentary">${status}</p>${timer}${boardHTML(m, live && !m.done && me === t && !busy, anim)}`;
+  return `${chipsHTML(ctx, p, m.done || !live ? -1 : t)}${head}${timer}${boardHTML(m, live && !m.done && me === t && !busy, anim)}`;
 }
 
 function viewOf(ctx, ms, mine) {
@@ -161,7 +169,6 @@ export default {
     return { data: { matches: pairs.map(p => ({ p, board: '.'.repeat(CELLS), turn: 0, moveNo: 0, turnAt: now, last: -1 })) } };
   },
 
-  // HOST, every second: drop each board's next disc and check for four in a row.
   hostTick(ctx) {
     const ms = matchesOf(ctx.data);
     if (!ms.length) return null;
@@ -213,7 +220,12 @@ export default {
   bindPlay(ctx, el) {
     clearTimers();
     const ms = matchesOf(ctx.data);
-    ms.forEach((m, i) => dropped.add(`${roundKey(ctx)}:${i}:${m.moveNo}`));
+    ms.forEach((m, i) => {
+      dropped.add(`${roundKey(ctx)}:${i}:${m.moveNo}`);
+      const p = listOf(m.p), mine = !m.done && p[m.turn || 0] === ctx.uid, wk = `${roundKey(ctx)}:${i}`;
+      if (mine && !wasMine.get(wk)) { try { navigator.vibrate?.(60); } catch { /* not supported */ } }
+      if (p.includes(ctx.uid)) wasMine.set(wk, mine);
+    });
     bindWatch(ctx, el);
     el.querySelectorAll('[data-c4-until]').forEach(s => {
       const at = Number(s.dataset.c4Until);
