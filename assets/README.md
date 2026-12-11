@@ -57,6 +57,9 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | 💰 Kaun Banega Crorepati? | Trivia | 2+ | A multiple-choice question appears and everyone races to pick the right answer. | `kbcQuestions` |
 | 🔐 Code Breaker | Deduction | 2+ | Everyone cracks the same secret code on their own, with clues after every guess. | none needed |
 | 🔨 Auction | Party | 2+ | A live auction: raise the bid step by step to build the best team of cricketers, film stars, singers or superheroes. | `auctionPeople` |
+| 🔲 Dots & Boxes | Board | 2+ | Take turns drawing lines between dots; close a box to claim it and go again. | none needed |
+| 🔴 Connect Four | Board | 2 | Drop discs into a 7 × 6 grid; four in a row wins. | none needed |
+| 🚢 Battleship | Board | 2 | Hide your fleet, then take turns firing at the other player's grid. | none needed |
 
 ### Scoring
 
@@ -81,6 +84,9 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
 | Kaun Banega Crorepati? | The fastest correct answer gets as many points as there are players, the next one less, and so on (5 players: 5, 4, 3, 2, 1). Wrong answers get 0. |
 | Code Breaker | The first to crack the code gets as many points as there are players, the next one less, and so on. Not cracked: 0. |
 | Auction | The total Rating of your team, plus 1 point for every 1% of your purse you didn't spend. |
+| Dots & Boxes | 1 point for every box you claim. |
+| Connect Four | Win +3, draw +1 each. |
+| Battleship | Sink the whole enemy fleet: +3. |
 
 ### Game details
 
@@ -124,11 +130,21 @@ The site is plain HTML, CSS and JavaScript with no build step, and it runs entir
   - The host picks the code length, the number of wrong guesses allowed, whether digits can repeat and the time per code. Run out of guesses and you're out for that code.
 - **Auction.**
   - Everyone gets the same purse. People from the `auctionPeople` tab come up one at a time with their picture, role, rating and base price.
-  - Live bidding: the first bid is the base price, and every bid raises the price by the bid step (for example +20). Everyone sees the current price and who is leading.
+  - Live bidding: the first bid is the base price, and every bid must beat the current price by at least the bid step (for example +20). Players can also jump straight up (+100, +200 or +400 with a +20 step) or type any higher amount. Everyone sees the current price and who is leading.
   - The host taps 🔨 to start "going once, going twice…". A new bid stops the countdown; otherwise the person is sold to the highest bidder. With no bids, the host marks them unsold.
   - Every team is shown to everyone as the auction goes on.
   - The host picks the team size, the purse, the bid step and the categories (only Cricketers makes it a cricket auction). People come up at random, but the host can queue anyone to come up next, or choose every lot.
   - One round is one whole auction.
+- **Dots & Boxes.** Players take turns drawing one line. Closing the fourth side of a box claims it and gives another turn. The host picks the board size (3 × 3 up to 8 × 8 dots) and the time per turn; when time runs out, a random line is drawn.
+- **Connect Four and Battleship.**
+  - These are two-player games. With more people in the room, each round is a new match (1 v 2, 2 v 3, 3 v 1…) and everyone else watches.
+  - If a player leaves the room, the other player wins.
+  - The host can set a time per move; a slow player gets a random move.
+- **Battleship.**
+  - Each player places five ships: pick a ship, tap where it starts, rotate it, or tap Shuffle.
+  - Fleets stay secret. Fleets not placed in time are placed at random.
+  - Players take turns firing; misses, hits and sunk ships are shown to everyone.
+  - Grid: 8 × 8 or 10 × 10.
 - **Impostor.** The impostor either knows only the category, or secretly gets a similar decoy word and may not realise they're the impostor. Five or more players can have two impostors.
 - **Truth or Dare.** The others vote between three prompts from the deck or "write our own". If "write our own" wins, the player answers every custom prompt.
 
@@ -189,7 +205,7 @@ Playverse/
 │   ├── navigation.js           Page router (works on GitHub Pages)
 │   ├── qr.js                   Built-in QR code generator for invite links
 │   └── utils.js                Small shared helpers
-├── games/                      One file per game (19 games)
+├── games/                      One file per game (22 games)
 └── assets/                     Everything that isn't loaded as code
 ```
 

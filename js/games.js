@@ -54,18 +54,22 @@ import buildStory from '../games/build-story.js';
 import kbc from '../games/kbc.js';
 import codeBreaker from '../games/code-breaker.js';
 import auction from '../games/auction.js';
+import dotsBoxes from '../games/dots-boxes.js';
+import connectFour from '../games/connect-four.js';
+import battleship from '../games/battleship.js';
 import { mountChat } from './chat.js';
 
 const L = CONFIG.limits;
 
-export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani, captionThis, drawGuess, buildStory, kbc, codeBreaker, auction];
+export const GAMES = [mostLikely, funnyAnswer, wheel, movieBattle, truthDare, guessFriend, roastCompliment, thisOrThat, impostor, nameplace, bingo, neverHaveIEver, rajaRani, captionThis, drawGuess, buildStory, kbc, codeBreaker, auction, dotsBoxes, connectFour, battleship];
 export const getGame = id => GAMES.find(g => g.id === id) || GAMES[0];
 
 export const GAME_CATEGORIES = [
   { id: 'Voting', emoji: '🗳️', text: 'Vote on your friends' },
   { id: 'Party', emoji: '🎉', text: 'Dares, spins and chaos' },
   { id: 'Trivia', emoji: '🧠', text: 'Prove you know things' },
-  { id: 'Deduction', emoji: '🕵️', text: 'Bluff, guess and detect' }
+  { id: 'Deduction', emoji: '🕵️', text: 'Bluff, guess and detect' },
+  { id: 'Board', emoji: '🎲', text: 'Classic board games' }
 ];
 
 export const REACTIONS = ['😂', '❤️', '🔥', '💀', '👀', '🤡'];
